@@ -46,9 +46,9 @@ trial-specific hazard rate.
   nearly as accurate as the Bayesian observer overall: 0.84 vs 0.87 at
   σ = 1. The two disagree on a well-defined subset of *conflict* trials,
   where the Bayesian answer goes against the last sample.
-- **This gives a behavioural marker of the transition.** The weight a
-  network puts on its carried-over belief, relative to the last sample, is 0
-  for the heuristic and 1 for the Bayesian observer.
+- **Accuracy alone therefore cannot show which computation a network uses.**
+  We need a marker that separates the strategies on the trials where they
+  differ.
 
 We train vanilla RNNs, GRUs and LSTMs (10 seeds each) at three noise levels
 and under four objectives, and save checkpoints densely. A key methods point
@@ -83,7 +83,13 @@ marker we find:
    report target that rewards using it. Networks trained to report the last
    sample learn hazard, its slow mode and the dimension expansion, but they
    never gate.
-6. **Robustness.** The same two stages appear at higher noise, where
+6. **Causality.** The hazard signal in the state is the gate. We swap a
+   network's state for one with the same belief but a different hazard; the
+   swap sets the sign of retention in all 30 final networks at σ = 1,
+   including vanilla RNNs. In GRUs and LSTMs, imposing a decoded hazard value
+   along its encoding axis reproduces the retention of an ideal observer told
+   that value.
+7. **Robustness.** The same two stages appear at higher noise, where
    stage 1 is a longer leaky integration. The details differ between
    architectures: in the LSTM and RNN the belief ends up in a low-variance
    direction, so variance-based dimensionality overstates how complex the

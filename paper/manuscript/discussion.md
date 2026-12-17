@@ -1,0 +1,129 @@
+# Discussion (draft; citations marked [verify] still to be checked)
+
+## Summary
+
+Recurrent networks trained on a change-point task with an unknown hazard rate
+reach a near-Bayesian solution by a consistent route.
+
+1. They first adopt the best *hazard-blind* integrator. At low noise this is
+   the last-evidence rule; at higher noise, and in vanilla RNNs, it is a fixed
+   leak.
+2. During this plateau a hazard signal accumulates in low-variance directions
+   (incubation).
+3. The signal then becomes a leading axis with its own persistent mode
+   (promotion).
+4. Only after that does it control how much of the old belief is kept
+   (gating).
+
+The marker that separates the stages is the sign of retention at high hazard.
+A hazard-blind integrator can never produce negative retention; a Bayesian
+observer inverts its belief when switches are frequent. All three
+architectures reach this inversion at σ = 1 and 2. State patching shows that
+the hazard information in the state causes it.
+
+## Why a hazard-blind stage first?
+
+The hazard-blind solutions are the easiest good solutions to find.
+
+- **Accuracy.** The last-evidence rule is within 3 points of Bayes at σ = 1
+  and equal to it at σ = 2.
+- **Size.** It needs one dimension and no persistent mode, and gradient descent
+  finds such a direction quickly.
+- **Difficulty of the alternative.** Gating needs two things at once: a
+  hazard estimate that persists across items, and a multiplicative interaction
+  between that estimate and the belief update. Neither helps on its own until
+  the other exists. This explains a plateau followed by an abrupt transition,
+  as in staged learning in deep linear and nonlinear networks (Saxe et al.
+  2014, 2019 [verify]).
+- **Incubation is consistent with this.** The hazard signal grows below the
+  variance threshold before it is used. It may begin as a by-product of
+  integrating evidence: switch counts correlate with hazard. The hazard-only
+  networks that plateau suggest switch counting alone is not the whole story
+  (correlation 0.37).
+
+## What the hazard objective does and does not buy
+
+The two control objectives separate *representing* hazard from *using* it.
+
+- **`lastev_joint` networks** learn hazard as well as joint networks and gain
+  the same slow mode and dimensional expansion, but never gate. Expanded
+  dimensionality and a decodable hazard are therefore not evidence of
+  Bayesian computation.
+- **Report-only GRUs and LSTMs** reach partial gating without being told
+  about hazard. So the report objective by itself drives the network toward
+  hazard-dependent updating. Hazard supervision speeds this up and completes
+  it, and in vanilla RNNs it is needed for a usable hazard representation
+  (hazard-only RNNs never learn it).
+
+## Architectures
+
+Gated architectures do not reach a qualitatively different solution: final
+retention profiles and patching effects are nearly identical across GRU,
+LSTM and vanilla RNN at σ = 1. Where they differ:
+
+- **Speed and stage 1.** Gated architectures get there faster. Their stage 1
+  is the last-evidence rule, whereas vanilla RNNs show weak leaky carry-over
+  from the start.
+- **Geometry.** In LSTMs and RNNs belief sits in a low-variance direction, so
+  methods that rank dimensions by variance (participation ratio, top-k PCs,
+  circuit fits in a PC basis) overstate the size of their solutions.
+  Functional measures, such as confined rollouts and patching, are the better
+  guide.
+- **Steering.** In vanilla RNNs the hazard code cannot be steered along a
+  linear axis, yet patching whole states transfers it. The code is probably
+  nonlinear, for example spread along a curved manifold, and needs nonlinear
+  tools to characterise.
+
+## Noise
+
+Higher noise makes integration more valuable and hazard harder to infer.
+
+- **σ = 2.** The hazard-blind stage becomes a distinct leaky-integration
+  period lasting several epochs.
+- **σ = 3.** Hazard is barely decodable and the hazard head is at chance.
+  Even so, networks still show weak negative retention at high hazard, and
+  patching high-hazard states pushes retention further below zero than the
+  Bayesian reference does.
+
+This last result suggests the networks do not compute a full hazard
+posterior. They seem to use a cheaper proxy that tracks recent switch
+evidence, and it over-gates when evidence is weak. Testing this proxy
+directly is future work.
+
+## Relation to work on biological change-point inference
+
+Humans and rats adjust their evidence leak to the environment's volatility
+(Glaze et al. 2015; Piet et al. 2018 [verify]). Our networks show one way such
+adaptive leak could be learned: a fixed leak first, then an internal estimate
+of volatility that later gains control over the leak. This predicts that
+learners trained on volatile environments would show fixed-leak behaviour
+before hazard-dependent behaviour. A volatility signal might also be
+decodable from neural activity before it affects behaviour. Both could be
+tested with existing training-history datasets [verify].
+
+## Limitations
+
+- **Simple task.** One task with binary states and 20 items per trial. Whether
+  the same stages appear with continuous states or longer horizons is open.
+- **Training regime.** A single optimiser setting and a single network width
+  (128 units). We have not tested whether the order of stages depends on
+  learning rate or width.
+- **Diagnostic.** The retention measure is a linear regression on the
+  Bayesian quantities. It summarises behaviour within hazard quartiles but
+  does not identify the network's internal algorithm.
+- **Analysis subsets.** Slow-mode and latent-circuit analyses used 5 seeds;
+  latent circuits in a PC basis are biased against low-variance belief
+  directions.
+- **Vanilla RNNs at σ = 2.** Only 7 of 10 vanilla RNNs show the patching
+  effect, and their hazard code resists linear steering.
+- **Event thresholds.** Stage timings depend on thresholds. We chose them to
+  sit outside the range of hazard-blind integrators (q4 < −0.2), and
+  conclusions about order were stable to the alternatives we tried.
+
+## Conclusion
+
+Learning to infer in a volatile world, these networks first find a good
+answer that ignores volatility. They then quietly build a representation of
+volatility, and finally hand it control of their memory. Looking only at
+behaviour or at variance-based dimensionality would miss or misread the
+middle step. Causal manipulation of the state makes it visible.
