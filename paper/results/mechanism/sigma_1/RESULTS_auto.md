@@ -147,6 +147,152 @@ Final values (mean over the last 5 epochs; median [IQR] over seeds):
 - bulk_q90: 0.02 [0.02, 0.02] (n=10)
 - n_out: 10.08 [9.25, 10.96] (n=10)
 
+## Objective: report
+
+
+### gru
+
+Events, median [IQR] epochs:
+
+- t_hazard: 13.00 [11.38, 13.50] (n=10)
+- t_gate: 25.00 [17.00, 27.00] (n=9)
+- t_rank2: 10.00 [10.00, 10.50] (n=10)
+- t_incalign: 11.50 [7.00, 12.00] (n=10)
+- t_rgate: 16.00 [12.00, 27.00] (n=9)
+- t_out2: 10.75 [8.00, 11.38] (n=8)
+
+Paired lags (median, epochs):
+
+- t_rank2 − t_hazard: -3.00 (positive in 10%, zero in 10%, n=10, p=0.012)
+- t_rank2 − t_gate: -15.00 (positive in 0%, zero in 0%, n=9, p=0.004)
+- t_incalign − t_hazard: -2.00 (positive in 20%, zero in 10%, n=10, p=0.180)
+- t_rgate − t_gate: -4.00 (positive in 12%, zero in 25%, n=8, p=0.062)
+- t_out2 − t_hazard: -2.50 (positive in 25%, zero in 0%, n=8, p=0.078)
+- t_out2 − t_gate: -10.00 (positive in 0%, zero in 0%, n=7, p=0.016)
+
+Final values (mean over the last 5 epochs; median [IQR] over seeds):
+
+- dW_s1: 14.08 [13.89, 14.24] (n=10)
+- dW_s2: 6.66 [6.41, 7.03] (n=10)
+- dW_s3: 3.63 [3.48, 3.78] (n=10)
+- dW_srank: 1.43 [1.41, 1.46] (n=10)
+- dW_frac3: 0.91 [0.90, 0.91] (n=10)
+- dW_top3_cos2_bel_fin: 0.93 [0.92, 0.94] (n=10)
+- dW_top3_cos2_haz_fin: 0.19 [0.09, 0.25] (n=10)
+- dW_Ltop3_cos2_haz_fin: n/a
+- inc_top3_cos2_haz_fin: 0.74 [0.71, 0.75] (n=10)
+- r_full_q1: 0.18 [0.17, 0.19] (n=10)
+- r_full_q4: -0.05 [-0.06, -0.04] (n=10)
+- r_gfix_q1: 0.19 [0.17, 0.20] (n=10)
+- r_gfix_q4: 0.02 [0.02, 0.04] (n=10)
+- r_direct_q1: 0.01 [0.01, 0.01] (n=10)
+- r_direct_q4: 0.01 [0.01, 0.01] (n=10)
+- r_full_corr_hz: -0.53 [-0.55, -0.52] (n=10)
+- lam1: 0.98 [0.97, 0.98] (n=10)
+- lam2: 0.89 [0.86, 0.91] (n=10)
+- lam3: 0.81 [0.80, 0.86] (n=10)
+- bulk_q90: 0.39 [0.34, 0.52] (n=10)
+- n_out: 2.17 [0.60, 4.40] (n=10)
+- hazard dependence q1−q4: full 0.23 [0.22, 0.24] (n=10), gates fixed 0.17 [0.15, 0.17] (n=10), direct path -0.00 [-0.00, -0.00] (n=10)
+- share of q1−q4 lost when gates are fixed: 0.28 [0.24, 0.36] (n=10)
+- ΔW block r: s1 3.69 [3.48, 3.77] (n=10), s2/s1 0.89 [0.86, 0.91] (n=10), top-3 cos² haz 0.35 [0.21, 0.38] (n=10), bel 0.85 [0.83, 0.87] (n=10)
+- ΔW block z: s1 13.57 [13.37, 13.76] (n=10), s2/s1 0.37 [0.34, 0.38] (n=10), top-3 cos² haz 0.33 [0.23, 0.43] (n=10), bel 0.95 [0.94, 0.95] (n=10)
+- ΔW block n: s1 3.34 [3.27, 3.42] (n=10), s2/s1 0.57 [0.56, 0.59] (n=10), top-3 cos² haz 0.35 [0.22, 0.50] (n=10), bel 0.80 [0.76, 0.83] (n=10)
+
+### lstm
+
+Events, median [IQR] epochs:
+
+- t_hazard: 14.50 [13.62, 19.00] (n=10)
+- t_gate: 25.00 [25.00, 27.00] (n=8)
+- t_rank2: 12.00 [10.88, 13.00] (n=10)
+- t_incalign: 22.00 [19.50, 24.00] (n=10)
+- t_rgate: 17.50 [1.62, 20.50] (n=10)
+- t_out2: 1.75 [0.75, 3.50] (n=10)
+
+Paired lags (median, epochs):
+
+- t_rank2 − t_hazard: -1.75 (positive in 20%, zero in 0%, n=10, p=0.062)
+- t_rank2 − t_gate: -13.50 (positive in 0%, zero in 0%, n=8, p=0.008)
+- t_incalign − t_hazard: +5.50 (positive in 100%, zero in 0%, n=10, p=0.002)
+- t_rgate − t_gate: -12.75 (positive in 0%, zero in 0%, n=8, p=0.008)
+- t_out2 − t_hazard: -13.00 (positive in 0%, zero in 0%, n=10, p=0.002)
+- t_out2 − t_gate: -24.50 (positive in 0%, zero in 0%, n=8, p=0.008)
+
+Final values (mean over the last 5 epochs; median [IQR] over seeds):
+
+- dW_s1: 13.66 [13.53, 13.83] (n=10)
+- dW_s2: 3.33 [3.27, 3.35] (n=10)
+- dW_s3: 2.84 [2.82, 2.94] (n=10)
+- dW_srank: 1.26 [1.24, 1.26] (n=10)
+- dW_frac3: 0.88 [0.88, 0.89] (n=10)
+- dW_top3_cos2_bel_fin: 0.80 [0.72, 0.83] (n=10)
+- dW_top3_cos2_haz_fin: 0.03 [0.03, 0.06] (n=10)
+- dW_Ltop3_cos2_haz_fin: n/a
+- inc_top3_cos2_haz_fin: 0.62 [0.58, 0.67] (n=10)
+- r_full_q1: 0.06 [0.05, 0.07] (n=10)
+- r_full_q4: -0.13 [-0.16, -0.11] (n=10)
+- r_gfix_q1: 0.01 [0.01, 0.02] (n=10)
+- r_gfix_q4: -0.07 [-0.09, -0.06] (n=10)
+- r_direct_q1: 0.03 [0.03, 0.03] (n=10)
+- r_direct_q4: 0.04 [0.04, 0.04] (n=10)
+- r_full_corr_hz: -0.47 [-0.54, -0.45] (n=10)
+- lam1: 0.80 [0.76, 0.82] (n=10)
+- lam2: 0.66 [0.63, 0.67] (n=10)
+- lam3: 0.57 [0.55, 0.58] (n=10)
+- bulk_q90: 0.13 [0.12, 0.13] (n=10)
+- n_out: 9.12 [8.54, 9.31] (n=10)
+- hazard dependence q1−q4: full 0.18 [0.17, 0.23] (n=10), gates fixed 0.09 [0.07, 0.11] (n=10), direct path -0.01 [-0.01, -0.01] (n=10)
+- share of q1−q4 lost when gates are fixed: 0.55 [0.53, 0.56] (n=10)
+- ΔW block i: s1 9.27 [9.06, 9.32] (n=10), s2/s1 0.21 [0.19, 0.21] (n=10), top-3 cos² haz 0.03 [0.02, 0.05] (n=10), bel 0.75 [0.73, 0.82] (n=10)
+- ΔW block f: s1 2.70 [2.53, 2.84] (n=10), s2/s1 0.64 [0.62, 0.67] (n=10), top-3 cos² haz 0.06 [0.03, 0.10] (n=10), bel 0.65 [0.64, 0.72] (n=10)
+- ΔW block g: s1 2.12 [2.10, 2.16] (n=10), s2/s1 0.79 [0.75, 0.80] (n=10), top-3 cos² haz 0.03 [0.02, 0.06] (n=10), bel 0.68 [0.62, 0.71] (n=10)
+- ΔW block o: s1 9.54 [9.42, 9.72] (n=10), s2/s1 0.17 [0.16, 0.18] (n=10), top-3 cos² haz 0.09 [0.05, 0.12] (n=10), bel 0.75 [0.60, 0.83] (n=10)
+
+### rnn
+
+Events, median [IQR] epochs:
+
+- t_hazard: n/a
+- t_gate: n/a
+- t_rank2: 17.50 [11.50, 21.00] (n=10)
+- t_incalign: 1.00 [1.00, 2.25] (n=10)
+- t_rgate: 0.50 [0.25, 1.75] (n=7)
+- t_out2: 0.50 [0.50, 0.50] (n=10)
+
+Paired lags (median, epochs):
+
+- t_rank2 − t_hazard: n/a
+- t_rank2 − t_gate: n/a
+- t_incalign − t_hazard: n/a
+- t_rgate − t_gate: n/a
+- t_out2 − t_hazard: n/a
+- t_out2 − t_gate: n/a
+
+Final values (mean over the last 5 epochs; median [IQR] over seeds):
+
+- dW_s1: 0.90 [0.85, 1.00] (n=10)
+- dW_s2: 0.73 [0.71, 0.76] (n=10)
+- dW_s3: 0.66 [0.63, 0.67] (n=10)
+- dW_srank: 5.03 [4.44, 5.46] (n=10)
+- dW_frac3: 0.44 [0.41, 0.47] (n=10)
+- dW_top3_cos2_bel_fin: 0.82 [0.78, 0.84] (n=10)
+- dW_top3_cos2_haz_fin: 0.47 [0.38, 0.52] (n=10)
+- dW_Ltop3_cos2_haz_fin: 0.15 [0.10, 0.22] (n=10)
+- inc_top3_cos2_haz_fin: 0.30 [0.26, 0.34] (n=10)
+- r_full_q1: -0.02 [-0.02, -0.01] (n=10)
+- r_full_q4: -0.00 [-0.01, 0.01] (n=10)
+- r_gfix_q1: n/a
+- r_gfix_q4: n/a
+- r_direct_q1: n/a
+- r_direct_q4: n/a
+- r_full_corr_hz: 0.25 [0.17, 0.29] (n=10)
+- lam1: 0.70 [0.69, 0.73] (n=10)
+- lam2: 0.61 [0.56, 0.69] (n=10)
+- lam3: 0.54 [0.45, 0.63] (n=10)
+- bulk_q90: 0.04 [0.04, 0.05] (n=10)
+- n_out: 9.00 [8.88, 9.38] (n=10)
+
 ## Objective: lastev_joint
 
 

@@ -55,12 +55,19 @@ DEFAULTS = {
     "ckpt_n_log": 30,          # extra log-spaced checkpoints from step 1
     "variants_dir": None,      # None -> variants/variants_current
     "out_root": None,          # None -> paper/results/runs
+    "pre_task": None,          # None | "lastev" | "lowh": hazard-blind pre-training before the main objective
+    "pre_epochs": 0,           # length of pre-training, in full-data epochs (steps_per_epoch steps each)
 }
+
+PRE_LOWH_MAX = 0.2             # "lowh" pre-training uses only trials with true hazard below this
 
 
 def run_dir_for(cfg: dict) -> Path:
     root = Path(cfg["out_root"]) if cfg.get("out_root") else Path(__file__).resolve().parents[2] / "results" / "runs"
-    return root / sigma_key(cfg["sigma"]) / cfg["arch"] / cfg["objective"] / f"seed_{cfg['seed']}"
+    obj = cfg["objective"]
+    if cfg.get("pre_task") and cfg.get("pre_epochs", 0) > 0:
+        obj = f"{obj}_pre-{cfg['pre_task']}{float(cfg['pre_epochs']):g}"
+    return root / sigma_key(cfg["sigma"]) / cfg["arch"] / obj / f"seed_{cfg['seed']}"
 
 
 def checkpoint_steps(total_steps: int, steps_per_epoch: int, per_epoch: int, n_log: int,
@@ -144,6 +151,27 @@ def train_run(cfg_in: dict, device: str | None = None, verbose: bool = True) -> 
                   f"train {row['train_loss']:.4f} rep {row['acc_report']:.3f} pred {row['acc_predict']:.3f} "
                   f"lastev {row['agree_lastev']:.3f} conflict {row['acc_report_conflict']:.3f} "
                   f"({row['wall_s']:.0f}s)", flush=True)
+
+    # ------------------------------------------------ optional hazard-blind pre-training
+    # Report-only training on a hazard-blind task, then a fresh optimiser for the main
+    # objective. Checkpoint 0 of the run is the pre-trained network.
+    if cfg.get("pre_task") and cfg.get("pre_epochs", 0) > 0:
+        model.train()
+        if cfg["pre_task"] == "lastev":
+            pool, y_pre = np.arange(len(train)), y_lastev          # report sign(e_K) on all trials
+        elif cfg["pre_task"] == "lowh":
+            pool, y_pre = np.flatnonzero(train.true_hazard < PRE_LOWH_MAX), y_rep   # true state, stable trials
+        else:
+            raise ValueError(f"unknown pre_task {cfg['pre_task']}")
+        for _ in range(int(cfg["pre_epochs"] * steps_per_epoch)):
+            bidx = torch.as_tensor(rng.choice(pool, bs, replace=False), device=dev)
+            rep, _, _ = model(x_tr[bidx])
+            loss = nn.functional.binary_cross_entropy_with_logits(rep[:, -1], y_pre[bidx])
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"])
+            opt.step()
+        opt = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
 
     step = 0
     model.train()

@@ -179,3 +179,42 @@ Local retention in the final joint networks:
    its nonlinear hazard code.
 4. **The spectrum changes are consistent with a few slow outliers over a
    shrinking bulk**, but promotion is not "one new eigenvalue".
+
+## Addendum: report-only networks (no hazard supervision)
+
+Added for comparison:
+- `extract_mechanism.py --objective report`;
+- `gate_clamp.py --objective report`, with output in `gate_clamp_report.md`.
+
+### Weight change and timing
+- **GRU.** The second weight component appears at epoch 10.0 [10.0, 10.5].
+  That is 3 epochs before hazard becomes decodable (9/10 seeds earlier,
+  p = 0.012) and 15 epochs before gating (9/10 seeds gate).
+- **LSTM.** It appears 1.75 epochs before decodability (p = 0.062) and 13.5
+  before gating.
+- **Vanilla RNN.** It never represents hazard (R² ≤ 0.5), and its local
+  retention stays flat.
+
+### Gates
+Without a hazard target, the GRU's hazard dependence is weaker. It is also
+routed differently: the reset gate reads hazard less (cos² 0.35, against 0.84
+in joint networks), and the update gate takes part.
+
+| arch | clamped gate | low hazard | high hazard | q1 − q4 |
+|---|---|---|---|---|
+| GRU | none | +0.19 | −0.07 | 0.23 |
+| GRU | reset r | +0.20 | +0.04 | 0.14 |
+| GRU | update z | +0.11 | +0.03 | 0.08 |
+| LSTM | none | +0.05 | −0.16 | 0.23 |
+| LSTM | input i | +0.03 | −0.14 | 0.18 |
+| LSTM | forget f | +0.01 | −0.09 | 0.11 |
+| LSTM | output o | +0.02 | −0.13 | 0.15 |
+
+### What this shows
+- **Which gate implements hazard gating depends on the training signal.**
+  With hazard supervision it is the GRU's reset gate. Without it, in the
+  report-only GRUs, the update gate carries most of the hazard dependence of
+  retention.
+- **The LSTM forget gate takes part in both cases.**
+- **In both objectives, the weight change gains its second component before
+  gating.**

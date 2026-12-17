@@ -141,7 +141,7 @@ for arch in ["gru", "lstm"]:
             rows.append(row)
         print(arch, seed, flush=True)
 df = pd.DataFrame(rows)
-df.to_csv(out_dir / "gate_clamp.csv", index=False)
+df.to_csv(out_dir / ("gate_clamp.csv" if a.objective == "joint" else f"gate_clamp_{a.objective}.csv"), index=False)
 L_ = [f"# Gate clamp, {sigma_key(a.sigma)}, {a.objective} final networks (gate_clamp.py)\n",
       "Median [IQR] over seeds. r_q1 / r_q4: local retention in the lowest / highest hazard quartile.\n",
       "| arch | clamped gate | r_q1 | r_q4 | q1 − q4 | gate R² hazard | gate R² belief |", "|---|---|---|---|---|---|---|"]
@@ -156,5 +156,5 @@ for (arch, clamp), g in df.groupby(["arch", "clamp"], sort=False):
     L_.append(f"| {arch} | {clamp} | {m(g.r_q1)} | {m(g.r_q4)} | {m(g.r_q1 - g.r_q4)} | "
               f"{m(g.gate_r2_hazard) if 'gate_r2_hazard' in g and g.gate_r2_hazard.notna().any() else '—'} | "
               f"{m(g.gate_r2_belief) if 'gate_r2_belief' in g and g.gate_r2_belief.notna().any() else '—'} |")
-(out_dir / "gate_clamp.md").write_text("\n".join(L_) + "\n", encoding="utf-8")
+(out_dir / ("gate_clamp.md" if a.objective == "joint" else f"gate_clamp_{a.objective}.md")).write_text("\n".join(L_) + "\n", encoding="utf-8")
 print("\n".join(L_))
