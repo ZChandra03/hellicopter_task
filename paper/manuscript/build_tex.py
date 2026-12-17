@@ -108,6 +108,8 @@ def inline(s):
 # ----------------------------------------------------------------- blocks
 def convert(md, level_offset=0, drop_title=True):
     md = re.sub(r"<!--.*?-->", "", md, flags=re.S)
+    # a lone indented line between blank lines is a displayed equation
+    md = re.sub(r"(?<=\n\n)  (\S[^\n]*)(?=\n\n)", r"DISPLAYEQ \1", md)
     lines = md.splitlines()
     out, i = [], 0
     stack = []  # (indent, env)
@@ -193,7 +195,7 @@ def convert(md, level_offset=0, drop_title=True):
                 para.append(ln)
         i += 1
     flush(); close_lists()
-    return "\n".join(out)
+    return re.sub(r"^DISPLAYEQ (.*)$", r"\\begin{center}\1\\end{center}", "\n".join(out), flags=re.M)
 
 
 def read(name):

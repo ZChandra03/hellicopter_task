@@ -61,27 +61,30 @@ for c, arch in enumerate(archs):
     F = F[F.epoch > 0]
     bayes_ref = (S.bayes_retain_rel_q1.median(), S.bayes_retain_rel_q4.median())
     ax = axes[0, c]
-    trace(ax, F, "acc_predict", C1, "hazard-head accuracy", smooth=3)
-    trace(ax, F, "dec_hmean", "#e08a00", "hazard R² (full state)", smooth=3)
+    trace(ax, F, "acc_predict", C1, "hazard-head\naccuracy", smooth=3)
+    trace(ax, F, "dec_hmean", "#e08a00", "hazard R²\n(full state)", smooth=3)
     ax.set_ylim(-0.05, 1)
     ax.set_title(arch.upper(), fontsize=_style.fs(11))
     ax = axes[1, c]
-    trace(ax, S, "net_retain_rel_q1", C1, "retention, low hazard (q1)")
-    trace(ax, S, "net_retain_rel_q4", C2, "retention, high hazard (q4)")
+    trace(ax, S, "net_retain_rel_q1", C1, "low hazard (q1)")
+    trace(ax, S, "net_retain_rel_q4", C2, "high hazard (q4)")
     ax.axhline(bayes_ref[0], color=C1, ls=":", lw=1)
     ax.axhline(bayes_ref[1], color=C2, ls=":", lw=1)
     ax.axhline(0, color="k", lw=0.5)
     ax.set_ylim(-0.5, 0.5)
     ax = axes[2, c]
-    trace(ax, F, "acc_report_conflict", "#555555", "accuracy, misleading-last-evidence trials", smooth=3)
+    trace(ax, F, "acc_report_conflict", "#555555", "accuracy when last\nevidence misleads", smooth=3)
     trace(ax, F, "prior_weight", "#8e44ad", "prior weight b/a", smooth=3)
     ax.set_xlabel("training epoch")
     ax.set_xlim(0, 30)
 for r, t in enumerate(("hazard", "retention (dotted: Bayes)",
                        "report")):
     axes[r, 0].set_ylabel(t)
-    axes[r, 0].legend(fontsize=_style.fs(6), frameon=False, loc="upper left")
+    # legends sit outside, to the right of the RNN column
+    h, l = axes[r, 0].get_legend_handles_labels()
+    axes[r, 2].legend(h, l, fontsize=_style.fs(6.5), frameon=False, loc="center left",
+                      bbox_to_anchor=(1.03, 0.5))
 fig.tight_layout()
-fig.savefig(OUT / f"fig2_learning_{sk}.png", dpi=200)
-fig.savefig(OUT / f"fig2_learning_{sk}.pdf")
+fig.savefig(OUT / f"fig2_learning_{sk}.png", dpi=200, bbox_inches="tight")
+fig.savefig(OUT / f"fig2_learning_{sk}.pdf", bbox_inches="tight")
 print("wrote", OUT / f"fig2_learning_{sk}.png")

@@ -38,27 +38,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Inference in a changing world requires tracking both a latent state and how often it changes. We ask how recurrent networks learn to do this.
-
-\textbf{Setup.} We trained vanilla RNNs, GRUs and LSTMs (10 seeds each, three noise levels) on a change-point task with a trial-specific, unknown hazard rate. We tracked their behaviour, state-space geometry and dynamics across dense training checkpoints.
-
-\textbf{Marker.} Overall accuracy cannot separate simple heuristics from Bayesian inference, so we introduce a marker that can: how much of the previous belief the network retains, as a function of the inferred hazard. Any hazard-blind integrator keeps a non-negative share. Only hazard-gated inference inverts the old belief when switches are frequent.
-
-\textbf{Two-stage learning.} 
-
-\textbf{Stage 1.} All architectures first learn the best hazard-blind integrator: the last-evidence rule at low noise, and a fixed leak at higher noise and in vanilla RNNs. This solution is one-dimensional and has no persistent dynamics.
-
-\textbf{Incubation.} During this plateau a hazard signal grows in low-variance directions.
-
-\textbf{Promotion.} At the transition the signal becomes a leading axis with its own slow mode.
-
-\textbf{Gating.} Over the following epochs this axis gains control of the belief update, and retention converges on the Bayesian profile.
-
-\textbf{Causal tests.} Swapping a network's state for one with the same belief but a different hazard sets the sign of retention in every final network at low noise. Imposing a decoded hazard value reproduces the retention of an ideal observer told that value.
-
-\textbf{Controls.} Networks trained to report the last sample while predicting hazard represent hazard and expand their dimensionality, but never gate. Representing volatility is therefore not the same as using it.
-
-\textbf{Conclusion.} These results describe how a network replaces a fixed leak with an adaptive, hazard-dependent one. They also show that variance-based dimensionality can mislead about the computation.
+Inference in a changing world requires tracking both a latent state and how often it changes. We trained vanilla RNNs, GRUs and LSTMs on a change-point task with an unknown, trial-specific hazard rate and followed their behaviour, state-space geometry and dynamics across dense training checkpoints. Because overall accuracy cannot separate simple heuristics from Bayesian inference, we measure how much of the previous belief a network retains as a function of the inferred hazard: any hazard-blind integrator retains a non-negative share, whereas hazard-gated inference inverts the old belief when switches are frequent. All architectures learn in two stages. They first settle on the best hazard-blind integrator, the last-evidence rule at low noise and a fixed leak at higher noise, a one-dimensional solution without persistent dynamics. During this plateau a hazard signal grows in low-variance directions; at the transition it becomes a leading axis with its own slow mode and then takes control of the belief update, bringing retention close to the Bayesian profile. Swapping in another trial's hazard state sets the sign of retention in every final network at low noise, and networks trained to report the last sample represent hazard without ever gating. Representing volatility is therefore not the same as using it, and variance-based dimensionality can misrepresent the computation.
 
 \end{abstract}
 \section{Introduction}
@@ -348,14 +328,14 @@ The ideal observer jointly filters the latent state and the hazard. It uses a fl
 
 After sample k the observer's log-odds for the state is
 
-$L_{k}$ = log P($s_{k}$ = +1 | $e_{1}$..k) / P($s_{k}$ = −1 | $e_{1}$..k),
+\begin{center}$L_{k}$ = log P($s_{k}$ = +1 | $e_{1}$..k) / P($s_{k}$ = −1 | $e_{1}$..k),\end{center}
 
 which splits exactly into two terms:
 
-$L_{k}$ = $λ_{k}$ + $π_{k}$,
+\begin{center}$L_{k}$ = $λ_{k}$ + $π_{k}$,\end{center}
 
 \begin{itemize}
-\item $λ_{k}$ = 2μe\_k/σ² is the log-likelihood ratio of the newest sample.
+\item $λ_{k}$ = 2μ·$e_{k}$/σ² is the log-likelihood ratio of the newest sample.
 \item $π_{k}$ is the predictive log-odds carried over from $L_{k-1}$, after the hazard-dependent transition.
 \end{itemize}
 The observer's decisions:
@@ -466,6 +446,7 @@ For each run, three event times are defined on the 39 state-space checkpoints. E
 \item \textbf{t\_integrate:} q1 retention > 0.1, i.e. some belief is carried over.
 \item \textbf{t\_hazard:} hazard R² from the full state > 0.5.
 \item \textbf{t\_invert:} q4 retention < −0.2. This is outside the range of any hazard-blind integrator (largest q4 for fixed leaks: +0.24 to +0.32), and below the about −0.1 seen in some early vanilla RNNs and LSTMs.
+\item \textbf{t\_gate} (used in Fig 3 and the robustness analysis): t\_invert with, in addition, q1 retention > 0.05. This excludes brief early transients in which q4 is negative but low-hazard retention is negative too (seen in vanilla RNNs at learning rate 10⁻⁴). At σ = 1 it equals t\_invert in all 30 runs.
 \end{itemize}
 The order of events is tested across seeds with paired Wilcoxon tests on the differences, using runs that reach both events.
 

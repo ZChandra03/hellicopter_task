@@ -42,7 +42,7 @@ which splits exactly into two terms:
 
   L_k = λ_k + π_k,
 
-- λ_k = 2μe_k/σ² is the log-likelihood ratio of the newest sample.
+- λ_k = 2μ·e_k/σ² is the log-likelihood ratio of the newest sample.
 - π_k is the predictive log-odds carried over from L_{k−1}, after the
   hazard-dependent transition.
 
@@ -170,6 +170,11 @@ checkpoint and the next one.
 - **t_invert:** q4 retention < −0.2. This is outside the range of any
   hazard-blind integrator (largest q4 for fixed leaks: +0.24 to +0.32), and
   below the about −0.1 seen in some early vanilla RNNs and LSTMs.
+- **t_gate** (used in Fig 3 and the robustness analysis): t_invert with, in
+  addition, q1 retention > 0.05. This excludes brief early transients in
+  which q4 is negative but low-hazard retention is negative too (seen in
+  vanilla RNNs at learning rate 10⁻⁴). At σ = 1 it equals t_invert in all 30
+  runs.
 
 The order of events is tested across seeds with paired Wilcoxon tests on the
 differences, using runs that reach both events.
