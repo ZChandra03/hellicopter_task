@@ -1,5 +1,14 @@
 # Heuristic-stage vs Bayesian-stage state space, sigma = 1
 
+> **Framing (2026-12-17).** The paper's headline is now "hazard-blind
+> integration → hazard-gated inference". In this file the *heuristic stage*
+> is the σ = 1 case of stage 1, the hazard-blind integrator, which here is
+> essentially the last-evidence rule. The marker of hazard-gated inference is
+> **negative retention in the top hazard quartile** (q4), not the gating index
+> or the prior weight alone (see Caveats). Stage order per run, across σ, is
+> in `../../stage_order/`.
+
+
 Data: the same 120 runs as `../../transitions/sigma_1/`.
 
 - `scripts/extract_statespace.py` analyses 39 checkpoints per run (every

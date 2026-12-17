@@ -1,5 +1,7 @@
 # Introduction (draft; citations marked [verify] still to be checked)
 
+<!-- Framing: hazard-blind integration -> hazard-gated inference (owner decision 2026-12-17). -->
+
 Inference in a changing environment means two things at once. An observer
 must track a latent state. It must also learn how volatile that state is,
 which sets how far the next observation should override the current belief.
@@ -48,32 +50,47 @@ trial-specific hazard rate.
   network puts on its carried-over belief, relative to the last sample, is 0
   for the heuristic and 1 for the Bayesian observer.
 
-We train vanilla RNNs, GRUs and LSTMs (10 seeds each) under four objectives
-and save checkpoints densely. We find:
+We train vanilla RNNs, GRUs and LSTMs (10 seeds each) at three noise levels
+and under four objectives, and save checkpoints densely. A key methods point
+first. A network's report can be regressed on the Bayesian prior, but the
+weight it gets cannot separate hazard-based inference from plain leaky
+integration. We therefore measure how much of the previous belief the network
+keeps, within each quartile of the Bayesian hazard estimate. A hazard-blind
+integrator keeps a non-negative fraction at every hazard level. Only
+hazard-gated inference *inverts* the old belief when hazard is high. With this
+marker we find:
 
-1. **Two stages.** All three architectures first settle on the last-evidence
-   heuristic. In state space it is a one-dimensional line: a one-unit circuit
-   reproduces the report.
-2. **Incubation before the transition.** During the heuristic plateau, a
-   hazard signal grows in low-variance directions of the state space.
+1. **Stage 1: hazard-blind integration.** All three architectures first
+   settle on the best hazard-blind integrator available to them.
+   - At low noise in GRUs and LSTMs this is the last-evidence heuristic: a
+     one-dimensional line in state space, reproduced by a one-unit circuit.
+   - At higher noise, and in vanilla RNNs, it is a leaky integrator with a
+     fixed leak.
+   - Either way, nothing persists from one item to the next beyond that
+     fixed leak.
+2. **Incubation.** During this plateau a hazard signal grows in low-variance
+   directions of the state space.
 3. **Promotion.** At the behavioural transition the hazard signal abruptly
-   becomes a leading axis. This is the "dimensionality expansion" seen in
-   participation ratio and held-out reconstruction.
+   becomes a leading axis, and the network gains a single slow mode aligned
+   with it: a memory of the trial's volatility. This is the "dimensionality
+   expansion" seen in participation ratio and held-out reconstruction.
 4. **Gating.** Only afterwards, over several epochs, does the hazard axis
-   come to control how much of the previous belief survives each update. In
-   state space the belief fans out from the hazard axis, and the fan inverts
-   above h = 0.5. The network's hazard-dependent retention matches the
-   Bayesian observer's quartile by quartile.
-5. **What the report needs.** The report becomes Bayesian only during
-   gating. Gating requires both a hazard representation and a report target
-   that rewards integration: networks trained to report the last sample
-   learn hazard and expand their state space but never gate.
-6. **Architecture differences in detail.** The vanilla RNN starts as a
-   leaky integrator. In the LSTM and RNN the belief ends up in a
-   low-variance direction, so variance-based dimensionality overstates the
-   solution's complexity.
+   come to control the belief update: the old belief is kept at low hazard
+   and inverted at high hazard. In state space the belief fans out from the
+   hazard axis, and the fan flips above h = 0.5. Quartile by quartile, the
+   network's retention matches the Bayesian observer's.
+5. **What gating needs.** It requires both a hazard representation and a
+   report target that rewards using it. Networks trained to report the last
+   sample learn hazard, its slow mode and the dimension expansion, but they
+   never gate.
+6. **Robustness.** The same two stages appear at higher noise, where
+   stage 1 is a longer leaky integration. The details differ between
+   architectures: in the LSTM and RNN the belief ends up in a low-variance
+   direction, so variance-based dimensionality overstates how complex the
+   solution is.
 
-Together, these results describe how a recurrent network builds a
-near-Bayesian computation on top of a heuristic one. The intermediate stage
-(hazard represented but not yet used) is invisible in behaviour, but clear in
+Together, these results describe how a recurrent network replaces a fixed
+leak with an adaptive, hazard-dependent one, the normative solution
+(Glaze et al. 2015 [verify]). The intermediate stage, in which hazard is
+represented but not yet used, cannot be seen in behaviour but is clear in
 state space.
