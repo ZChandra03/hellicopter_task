@@ -1,0 +1,182 @@
+# Results (draft)
+
+Numbers are medians over 10 seeds at σ = 1 for the joint objective unless
+stated otherwise. Paired Wilcoxon tests; p = 0.002 means all 10 seeds agree.
+Sources: `results/*/sigma_k/RESULTS.md`.
+
+## 1. A behavioural marker that separates hazard-blind from hazard-gated updating
+
+The last-evidence rule is almost as accurate as the Bayesian observer:
+0.831 vs 0.863 report accuracy at σ = 1, 0.693 vs 0.693 at σ = 2 and
+0.613 vs 0.624 at σ = 3 (Fig 1B). The best fixed-leak integrator is only
+slightly better than last evidence (leak 0.10–0.20).
+
+Accuracy therefore says little about which computation a network uses. We
+instead regress the network's final report logit on two terms: the
+log-likelihood ratio of the last sample, and the Bayesian belief before it,
+L_{K−1}. We do this separately in each quartile of the Bayesian hazard
+estimate (Fig 1C). The ratio of the two weights, b/a, is the *retention* of
+the previous belief.
+
+- **Bayesian observer.** Retention falls from +0.38 at low hazard to −0.34
+  at high hazard. When switches are frequent, the old belief predicts that
+  the state has flipped.
+- **Hazard-blind integrators.** A fixed leak keeps a non-negative share of
+  the old belief in every quartile. Leak 0.4 gives +0.24 in the highest
+  quartile, and leak 0.6 gives +0.32.
+- **Last-evidence rule.** Retention is 0 everywhere.
+
+Negative retention in the top hazard quartile is therefore a signature of
+hazard-gated inference that no hazard-blind strategy can produce. A simpler
+"prior weight", which regresses the report on the Bayesian prior over all
+trials, cannot make this distinction: a leaky integrator with leak 0.6
+already scores 0.73.
+
+## 2. Networks first learn a hazard-blind integrator, then hazard-gated inference
+
+Learning curves for all three architectures show a long plateau, followed by
+a transition in hazard behaviour (Fig 2).
+
+**During the plateau,** retention does not depend on hazard.
+
+- GRU and LSTM at σ = 1: retention ≈ 0 in every quartile. These networks
+  report the last sample.
+- Vanilla RNN at σ = 1: q1 retention +0.04 at stage 1, a weak leaky carry-over.
+
+**After the transition,** retention becomes hazard-dependent and approaches the
+Bayesian profile in every architecture:
+
+| final retention | q1 | q4 |
+|---|---|---|
+| GRU | +0.29 | −0.34 |
+| LSTM | +0.29 | −0.34 |
+| RNN | +0.27 | −0.31 |
+| Bayesian observer | +0.38 | −0.34 |
+
+**Event times per run (Fig 3).**
+
+- At σ = 1, gated inversion (q4 < −0.2) follows hazard decodability
+  (R² > 0.5) in every seed: 10/10 for GRU and RNN, 9/10 for LSTM.
+- At σ = 2, where integrating over samples pays more, hazard-blind carry-over
+  (q1 > 0.1) begins 2–17 epochs *before* inversion. This holds in
+  10/10 GRU seeds, 8/10 LSTM seeds and all 8 RNN seeds that reach inversion.
+  GRU median: carry-over at epoch 4.75, inversion at 9.5.
+
+The first stage is therefore the best hazard-blind integrator available. It
+is the last-evidence rule at low noise, and a fixed leak at higher noise and
+in vanilla RNNs.
+
+## 3. Geometry: a line, then a hazard arc that gates a belief fan
+
+**Stage 1 is close to one-dimensional** (Fig 4).
+
+- Two PCs explain 0.99 (GRU), 0.94 (LSTM) and 0.97 (RNN) of held-out state
+  variance.
+- Belief is decodable from the leading PCs; hazard is absent from them
+  (top-2 R² ≈ 0).
+- Confining the GRU to its first PC preserves its report in 10/10 seeds.
+- A one-unit latent circuit reproduces 99.5% of GRU report decisions.
+- No direction persists across items: the largest eigenvalue of the
+  evidence-cycle Jacobian is 0.6–0.8.
+
+**Stage 2 adds a hazard axis.**
+
+| final networks | GRU | LSTM | RNN |
+|---|---|---|---|
+| hazard R², top-2 PCs | 0.94 | 0.89 | 0.81 |
+| participation ratio, stage 1 → final | 2.0 → 4.1 | 1.6 → 3.4 | 5.2 → 7.4 |
+
+- Final states lie on a curved hazard arc. Belief fans out from it: its two
+  branches separate widely at low hazard and collapse and cross at high
+  hazard.
+- Each network gains exactly one eigenvalue of modulus ≈ 1. Its eigenvector
+  aligns with the hazard decoder rather than the belief decoder (GRU |cos|
+  0.47 vs 0.16), i.e. it is a memory of the trial's volatility.
+- The GRU report needs 3–4 latent units. In LSTMs and RNNs, belief moves to
+  a low-variance direction, so circuits built from the top PCs need about 6
+  units. Variance-ranked dimension therefore overstates the size of these
+  solutions.
+
+## 4. How the gated solution forms: incubation, promotion, gating
+
+Aligning every run to its hazard transition reveals three phases (Fig 7).
+
+1. **Incubation.** During the plateau, hazard becomes increasingly decodable
+   from the full state while staying out of the leading PCs. In the GRU, R²
+   rises from 0.18 to 0.29 to 0.43 at 4, 2 and 1 epochs before the
+   transition. Untrained networks give ≈ 0.
+2. **Promotion.** Within about one epoch, hazard enters the top-2 PCs (GRU:
+   0.00 → 0.44 → 0.71). At the same time, about half of the variance leaves
+   the stage-1 plane, the participation ratio jumps, the hazard head starts
+   to work, and the hazard slow mode reaches |λ| ≈ 1.
+3. **Gating.** Over the next 2–8 epochs, the leading subspace rotates toward
+   its final orientation: 30° → 8° from the final subspace, and CKA
+   0.70 → 0.97. Retention becomes hazard-dependent: the GRU gating index
+   rises 0.07 → 0.36 → 0.57.
+
+## 5. The hazard axis is causally the gate
+
+**State patching (Fig 5D).** Just before the last sample, we replace a
+network's state with that of a donor trial. The donor carries the same
+Bayesian belief (median |ΔL| = 0.12) but comes from the lowest or highest
+hazard quartile.
+
+- In all 30 final networks at σ = 1, the donor's hazard sets the sign of
+  retention: low-hazard donors give +0.31 to +0.32, high-hazard donors
+  −0.31 to −0.33. A Bayesian observer given the donor's hazard posterior
+  gives +0.41 and −0.34.
+- The same swap has no effect in stage-1 GRUs (≤ 0.01), only a small one in
+  stage-1 LSTMs and RNNs (≤ 0.1), and none in `lastev_joint` networks.
+- The effect persists at σ = 2 (GRU and LSTM ±0.33; RNN about ±0.19) and at
+  σ = 3 (about ±0.15). At σ = 3 the hazard head never learns.
+
+**Imposing a hazard value (Fig 5E).** In GRUs and LSTMs we overwrite the
+decoded hazard with a fixed value h* at every step, by moving the state along
+the hazard encoding axis. Retention then tracks the value an ideal observer
+would show if told h*:
+
+| h* | 0.2 | 0.35 | 0.5 | 0.65 | 0.8 |
+|---|---|---|---|---|---|
+| GRU | +0.24 | +0.13 | +0.02 | −0.12 | −0.27 |
+| ideal observer told h* | +0.28 | +0.13 | 0.00 | −0.13 | −0.27 |
+
+**Clamping the hazard subspace** to its mean removes the gating (GRU q1/q4
+0.29/−0.34 → −0.04/−0.12). The network reverts to last-evidence-like
+accuracy: 0.83, against 0.831 for the last-evidence rule.
+
+In vanilla RNNs, linear steering has no effect. Their hazard code is not
+captured by linear encoding axes, but state patching shows that the gate is
+in the state.
+
+## 6. A hazard representation is necessary but not sufficient
+
+**`lastev_joint` networks** are trained to report the last sample and to
+predict hazard.
+
+- They learn hazard (full-state R² 0.95), develop the hazard slow mode and
+  expand their state space (GRU participation ratio 2.4 → 5.1).
+- They never gate: q4 retention −0.02, and patching has no effect.
+
+**Report-only training.**
+
+- GRUs and LSTMs reach partial gating without hazard supervision (q4 −0.25 and
+  −0.30) together with an emergent hazard representation.
+- The vanilla RNN reaches q4 −0.11 with almost no hazard representation
+  (R² 0.28) (Fig 8).
+
+**Hazard-only training.** The vanilla RNN does not learn hazard on its own
+(0/10 seeds), but does when trained jointly (10/10). Here, the report objective
+scaffolds the hazard representation.
+
+## 7. Robustness across noise
+
+*(σ = 3 state-space analysis in progress.)*
+
+- **σ = 2.** The same two stages appear. GRU and LSTM final q1/q4 are
+  +0.30/−0.33 and +0.29/−0.33. The vanilla RNN gates only partially
+  (q1/q4 +0.18/−0.16).
+- **σ = 3.** Hazard prediction is essentially impossible: Bayes reaches only
+  0.55 and the networks stay at chance. Even so, the report integrates
+  (prior weight about 0.5), and state patching still flips the sign of
+  retention, more strongly than the Bayesian reference (GRU −0.17 vs −0.09
+  for high-hazard donors).
