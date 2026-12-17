@@ -201,8 +201,10 @@ Interventions use 2,000 training trials and 60,000 sampled states.
      as a control.
   2. The network then processes the last sample.
   3. Retention is computed over all recipients (one bin).
-  4. The reference is the Bayesian update of the recipient's belief with the
-     donor's hazard posterior.
+  4. The reference is the ideal observer patched the same way. Its joint
+     posterior over state and hazard is taken from the donor, which gives
+     the donor's predictive log-odds for the last state. That is then
+     combined with the recipient's last sample.
 
 ## Training-regime robustness
 

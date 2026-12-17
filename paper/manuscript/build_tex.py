@@ -84,7 +84,7 @@ def inline(s):
     codes = []
 
     def keep(m):
-        codes.append("\\texttt{" + esc(m.group(1)).replace("{", "\\{").replace("}", "\\}") + "}")
+        codes.append("\\texttt{" + esc(m.group(1)).replace("{", "\\{").replace("}", "\\}").replace("/", "/\\allowbreak{}") + "}")
         return f"\x00{len(codes) - 1}\x00"
 
     s = re.sub(r"`([^`]+)`", keep, s)
@@ -228,7 +228,7 @@ abstract = re.sub(r"\\begin\{itemize\}|\\end\{itemize\}", "", abstract).replace(
 UNI = {"°": "\\ensuremath{^\\circ}", "±": "\\ensuremath{\\pm}", "²": "\\ensuremath{^2}", "³": "\\ensuremath{^3}",
        "⁴": "\\ensuremath{^4}", "⁻": "\\ensuremath{^-}", "·": "\\ensuremath{\\cdot}", "×": "\\ensuremath{\\times}",
        "Δ": "\\ensuremath{\\Delta}", "Σ": "\\ensuremath{\\Sigma}", "λ": "\\ensuremath{\\lambda}",
-       "μ": "\\ensuremath{\\mu}", "π": "\\ensuremath{\\pi}", "σ": "\\ensuremath{\\sigma}", "–": "--",
+       "μ": "\\ensuremath{\\mu}", "π": "\\ensuremath{\\pi}", "ρ": "\\ensuremath{\\rho}", "κ": "\\ensuremath{\\kappa}", "σ": "\\ensuremath{\\sigma}", "–": "--",
        "…": "\\ldots{}", "→": "\\ensuremath{\\rightarrow}", "∈": "\\ensuremath{\\in}", "−": "\\ensuremath{-}",
        "≈": "\\ensuremath{\\approx}", "≤": "\\ensuremath{\\leq}", "≥": "\\ensuremath{\\geq}"}
 preamble = r"""\documentclass[11pt]{article}
@@ -257,8 +257,8 @@ body = "\n\n".join([
     "\\section{Methods}\n" + convert(read("methods.md"), level_offset=1),
 ])
 # results.md "## n. Title" -> subsections
-tex = preamble + body + "\n\n\\clearpage\n" + "\n".join(figtex) + \
-    "\n\\bibliographystyle{plainnat}\n\\bibliography{references}\n\\end{document}\n"
+tex = preamble + body + "\n\n\\bibliographystyle{plainnat}\n\\bibliography{references}\n" + \
+    "\n\\clearpage\n" + "\n".join(figtex).replace("\\begin{figure}[p]", "\\begin{figure}[p!]") + "\n\\end{document}\n"
 (OUT / "paper.tex").write_text(tex, encoding="utf-8")
 (OUT / "references.bib").write_text(read("references.bib"), encoding="utf-8")
 missing = [k for k in re.findall(r"\\cite\w*\{([^}]*)\}", tex) for k in k.split(",")
