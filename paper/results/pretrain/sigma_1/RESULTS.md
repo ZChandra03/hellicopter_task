@@ -1,5 +1,8 @@
 # Hazard-blind pre-training (direction 7), σ = 1
 
+> **Superseded** by `../RESULTS.md`, which covers 10 seeds at σ = 1 and 2 with
+> paired statistics. Kept as a record of the 5-seed pilot.
+
 This document covers the following.
 - **Scripts.** `train.py` (options `pre_task`, `pre_epochs`) and
   `scripts/analyze_pretrain.py`.

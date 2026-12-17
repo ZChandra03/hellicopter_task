@@ -140,7 +140,7 @@ just before that sample arrives. Thin lines are individual seeds.
 
 **Supplement.**
 
-- σ = 2 and 3 versions of Figs 2, 7, 8 and 10.
+- σ = 2 and 3 versions of Figs 2, 7, 8 and 10; σ = 2 version of Fig 11.
 - Slow-mode stage table.
 - Clamp controls: `results/causal/sigma_1/causal_joint.png`.
 - Latent-circuit tables.
@@ -148,14 +148,23 @@ just before that sample arrives. Thin lines are individual seeds.
 
 ## Figure 11. Hazard-blind pre-training
 
-`results/figures/fig11_pretrain_sigma_1.pdf` (`scripts/analyze_pretrain.py`).
+`results/figures/fig11_pretrain_sigma_1.pdf` (`scripts/analyze_pretrain.py`);
+the σ = 2 version is in the Supplement.
+
 **Hazard-blind pre-training: integration speeds up gating; a heuristic can
 block it.** Joint training at σ = 1 after 0, 5 or 15 epochs of report-only
-pre-training on a hazard-blind task. "Last evidence": report the sign of the
-last sample. "Stable world": report the true state on trials with hazard
-< 0.2. Columns: GRU, LSTM, vanilla RNN. Rows: full-state hazard R²;
-retention in the low-hazard quartile (q1); retention in the high-hazard
-quartile (q4). The x-axis is epochs after the switch to the joint objective.
-Lines are medians over 5 seeds that share initial weights across conditions.
-Dashed lines mark the Bayesian observer's retention.
+pre-training on a hazard-blind task:
+- "Last evidence": report the sign of the last sample.
+- "Stable world": report the true state on trials with hazard < 0.2.
 
+Columns are GRU, LSTM and vanilla RNN.
+
+- **Rows 1–3.** Full-state hazard R², and retention in the low-hazard (q1)
+  and high-hazard (q4) quartiles. The x-axis is epochs after the switch to the
+  joint objective. Lines are medians over 10 seeds that share initial weights
+  and data order across conditions. Dashed lines mark the Bayesian observer's
+  retention.
+- **Row 4.** Change in gating onset relative to the same seed's baseline run,
+  one dot per seed. Open dots are runs that never gated within 30 epochs,
+  placed at the censoring value, so they are lower bounds. Bars are medians.
+  Stars give Holm-corrected Wilcoxon p (** < 0.01, * < 0.05).

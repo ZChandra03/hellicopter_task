@@ -368,43 +368,75 @@ hazard is known.
 
 Does the hazard-blind stage help or hinder later gating? Before the joint
 objective, we trained networks for 5 or 15 epochs on one of two hazard-blind
-report tasks (Fig 11; `results/pretrain/sigma_1/RESULTS.md`; seeds 0–4, each
-with the same initial weights as its baseline run).
+report tasks, then switched to the joint objective (Fig 11;
+`results/pretrain/RESULTS.md`; 10 seeds per condition at σ = 1 and σ = 2).
+Each pre-trained network shares its initial weights and data order with a
+baseline run of the same seed, so we compare every network with its own
+baseline.
 
 - **Stable world.** Report the true state on trials with hazard below 0.2,
-  where integrating everything is close to optimal. This produces a perfect
-  integrator: retention +0.42–0.49 in the low-hazard quartile and +0.20–0.24
-  in the high-hazard one.
+  where integrating everything is close to optimal. This produces an
+  integrator. Its retention is positive in both hazard quartiles: q1 +0.42
+  and q4 +0.22 at σ = 1; q1 +0.9 and q4 +0.35 at σ = 2.
 - **Last evidence.** Report the sign of the last sample. This produces the
-  heuristic: conflict-trial accuracy 0.01–0.04.
+  heuristic, with conflict-trial accuracy 0.01–0.04.
 
-Starting from the integrator speeds up gating.
+**Statistics.** Gating onset t_gate is counted in epochs after the switch.
+For each comparison we report:
+- Δ, the paired difference from the network's own baseline run, as a median
+  with a 95% bootstrap CI over seeds;
+- a two-sided Wilcoxon signed-rank p, Holm-corrected over the four
+  conditions within each architecture.
 
-- **GRU.** Gating onset after the switch falls from 10.0 epochs to 6.5
-  (5 epochs of pre-training) and 4.0 (15 epochs); every seed is earlier
-  (10/10).
-- **LSTM.** It falls from 6.5 to 4.0 and 2.5 (10/10 seeds earlier).
-- **Vanilla RNN.** It falls from 11.5 to 6.5 with 5 epochs of pre-training
-  (4/5 seeds earlier); 15 epochs give a mixed result.
-- **How.** The integrator is not kept as it is. Within half an epoch of the
-  switch, its retention collapses in both hazard quartiles. But it starts with
-  hazard partly decodable (R² 0.33–0.43, a by-product of integrating), and the
-  gated solution forms faster from there.
+A network that never gates within 30 epochs is ranked after every network
+that does. The Δ values for such networks are therefore lower bounds.
 
-Starting from the heuristic is different.
+| Δt_gate (epochs) | GRU | LSTM | vanilla RNN |
+|---|---|---|---|
+| **σ = 1: baseline onset** | 10.0 | 5.5 | 11.5 |
+| stable world, 5 ep | −4.25 [−5.5, −3.0] ** | −2.5 [−2.75, −2.0] ** | −2.25 [−4.5, +0.75] |
+| stable world, 15 ep | −7.0 [−7.5, −6.0] ** | −3.25 [−4.5, −2.25] ** | −4.0 [−6.0, +1.0] |
+| last evidence, 5 ep | −3.0 [−4.0, −2.25] ** | +1.5 [0, +3.0] * | ≥ +18 [+6, +21] * (5/10) |
+| last evidence, 15 ep | −2.5 [−3.25, −0.5] | ≥ +19 [+15.5, +25.5] ** (7/10) | never (0/10) |
+| **σ = 2: baseline onset** | 9.5 | 8.75 | 23.0 (7/10) |
+| stable world, 5 ep | −2.25 [−3.75, −1.5] ** | −1.25 [−3.25, 0] | −1.5 [−11, +4] |
+| stable world, 15 ep | −4.0 [−4.5, −2.5] ** | −2.25 [−3.5, −1.0] * | −8.5 [−18.75, −5.0] |
+| last evidence, 5 ep | +4.25 [+2.5, +5.5] ** | ≥ +22 ** (1/10) | never (0/10) |
+| last evidence, 15 ep | ≥ +14.75 [+10, +19.75] ** (8/10) | ≥ +22 ** (1/10) | never (0/10) |
 
-- **GRU.** It gates slightly earlier (by 2.5–3 epochs).
-- **LSTM.** 15 epochs of pre-training delay gating by 15.5 epochs (5/5
-  seeds).
-- **Vanilla RNN.** After 5 epochs only 3 of 5 gate, all late. After 15
-  epochs none represents hazard or integrates within 30 epochs.
+Entries are the median paired Δ with a 95% bootstrap CI. Stars give the
+Holm-corrected Wilcoxon p (** < 0.01, * < 0.05). In parentheses is the number
+of runs that gate within 30 epochs, where that is below 10/10. Seed counts
+and exact p values are in `results/pretrain/RESULTS.md`.
 
-Every network that gates reaches the baseline's final retention. Pre-training
-changes when gating arrives, not what it becomes.
+**An integrator head start speeds up gating.** At σ = 1, all 20 GRUs and
+all 20 LSTMs start gating earlier than their own baseline runs. At σ = 2,
+19 of 20 GRUs and 16 of 20 LSTMs do. The vanilla RNN shows the same trend,
+but less reliably (Holm p 0.06–0.25).
 
-Not all hazard-blind solutions are equal. Integration, the stage-1 solution
-at higher noise and in vanilla RNNs, is a stepping stone to gating. The
-last-evidence rule, stage 1 of GRUs and LSTMs at σ = 1, is harmless for a
-few epochs, about as long as the ordinary plateau. The longer it is trained,
-the harder it becomes to leave.
+The integrator is not kept as it is. Within half an epoch of the switch, its
+retention collapses in both hazard quartiles (GRU, σ = 1: q1 0.42 → 0.08).
+But it starts with hazard partly decodable (R² 0.25–0.45, a by-product of
+integrating), and the gated solution forms faster from there.
 
+**A heuristic head start helps only where it matches ordinary stage 1.**
+
+- **σ = 1, GRUs.** Here the last-evidence rule is what GRUs and LSTMs learn on
+  their own during the plateau. Five epochs of it speed up GRU gating
+  (10/10 seeds) and delay LSTM gating by only 1.5 epochs.
+- **σ = 1, longer training on it.** It becomes a trap: LSTMs gate at least
+  19 epochs late, and no vanilla RNN learns hazard or gating within 30 epochs.
+- **σ = 2.** Here ordinary stage 1 is a leaky integrator, and even 5 epochs
+  on the last-evidence rule are harmful. GRUs gate 4.25 epochs late
+  (10/10 seeds). At either duration, only 1 of 10 LSTMs and none of the
+  vanilla RNNs gate at all. Of these 40 networks, only 6 ever represent
+  hazard (R² > 0.5), none before epoch 18.
+
+Every network that gates reaches its baseline's final retention
+(q1 0.24–0.33, q4 −0.24 to −0.36). Pre-training changes when gating
+arrives, not what it becomes.
+
+Not all hazard-blind solutions are equal. An integrator is a stepping stone
+to gating at both noise levels. Holding the last-evidence rule, which carries
+no hazard signal, is a trap unless it is held briefly and is what the network
+would have learned anyway.

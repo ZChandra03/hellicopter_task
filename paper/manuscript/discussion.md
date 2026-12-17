@@ -59,13 +59,16 @@ delays the gated solution? The pre-training experiment (Fig 11) says it
 depends on which hazard-blind solution the network holds.
 
 - **Integration helps.** Networks pre-trained as integrators in a stable
-  world gate sooner after the switch. All 10 GRUs and all 10 LSTMs are faster
-  than their own baseline runs.
-- **A short heuristic phase is harmless.** Pre-training on the last-evidence
-  rule for 5 epochs, about the length of the ordinary σ = 1 plateau, changes
-  little.
-- **A long heuristic phase can trap.** After 15 epochs of it, LSTMs are
-  delayed by 15 epochs, and vanilla RNNs never leave.
+  world gate sooner after the switch. At σ = 1 all 20 GRUs and all 20 LSTMs
+  are faster than their own baseline runs, and at σ = 2, 35 of 40 are
+  (Holm-corrected p ≤ 0.02 in 7 of 8 comparisons).
+- **The last-evidence rule helps only briefly, and only where it is the
+  natural stage 1.** At σ = 1, where GRUs and LSTMs learn that rule on their
+  own, 5 epochs of it are harmless or helpful. Fifteen epochs delay LSTMs by
+  at least 19 epochs, and vanilla RNNs never leave.
+- **Where the natural stage 1 is a leaky integrator, the heuristic traps.**
+  At σ = 2, even 5 epochs of it delay every GRU. Almost no LSTM or vanilla
+  RNN gates at all.
 
 Pre-training on simpler sub-tasks is known to shape the strategies networks
 later adopt (Hocker et al. 2025; Molano-Mazón et al. 2023). We add that the
@@ -196,8 +199,8 @@ behaviour and neural activity are tracked across training.
 - **Training regime.** The main sweep uses one optimiser setting and one width.
   A smaller check (3 seeds; learning rate 10⁻³ and 10⁻⁴; 64 and 256 units)
   preserved the order of stages in every run that gated. That check is small,
-  and other optimisers are untested. The pre-training experiment used
-  5 seeds, σ = 1 and two pre-tasks only.
+  and other optimisers are untested. The pre-training experiment used two
+  pre-tasks and two noise levels only.
 - **Self-supervised runs.** At σ = 2 and 3 the next-sample objective carries
   almost no learning signal, so those runs speak only weakly to stage order.
   The mechanism analyses cover supervised networks only.
@@ -227,6 +230,7 @@ that handover is a concrete event: new weight components that read the hazard
 axis, routed through a specific gate. Which piece is learned first depends on
 what the objective rewards. Without labels, volatility comes first. And the
 hazard-blind stage is not simply an obstacle. Starting from an integrator
-speeds gating, while a long-trained last-sample heuristic can block it. Looking only at
+speeds gating, while a last-sample heuristic, unless held briefly where it is the
+natural first stage, delays or blocks it. Looking only at
 behaviour or at variance-based dimensionality would miss or misread the
 middle step. Causal manipulation of the state makes it visible.

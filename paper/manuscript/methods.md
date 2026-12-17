@@ -307,17 +307,25 @@ half epoch up to epoch 15, then every epoch.
 - **Switch.** The Adam optimiser was then re-initialised, and the joint
   objective trained for 30 epochs with the usual checkpoints. Checkpoint 0 is
   the pre-trained network.
-- **Runs.** Seeds 0–4, with the same initial weights as the baseline runs of
-  those seeds; 3 architectures × 2 tasks × 2 durations at σ = 1.
+- **Runs.** Seeds 0–9, with the same initial weights and data order as the
+  baseline joint runs of those seeds; 3 architectures × 2 tasks × 2
+  durations, at σ = 1 and σ = 2 (240 runs).
 - **Measures.** At every half epoch up to 15, then every epoch, we computed:
   - retention q1–q4;
   - full-state hazard R² (cross-validated ridge on the Bayesian hazard mean,
     items 6–19);
   - the events t_integrate (q1 > 0.1), t_hazard (R² > 0.5) and t_gate
     (q4 < −0.2 with q1 > 0.05, two consecutive checkpoints).
-- **Statistics.** Differences are paired by seed against the baseline. We
-  report sign counts, because with 5 seeds the smallest possible two-sided
-  Wilcoxon p is 0.0625.
+- **Statistics.** Each event time is compared with the baseline run of the
+  same seed.
+  - We report the median paired difference, with a 95% percentile bootstrap
+    CI (5000 resamples of seeds), and the counts of seeds earlier and later.
+  - The test is a two-sided Wilcoxon signed-rank test (zero differences
+    dropped), Holm-corrected over the four pre-training conditions within
+    each architecture, event and σ.
+  - A run that never reaches an event within 30 epochs is assigned 31
+    epochs. That ranks it after every observed time, and its difference
+    becomes a lower bound.
 
 ## Software
 

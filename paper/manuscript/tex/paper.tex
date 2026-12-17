@@ -40,7 +40,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Inference in a changing world requires tracking both a latent state and how often it changes. We trained vanilla RNNs, GRUs and LSTMs on a change-point task with an unknown, trial-specific hazard rate and followed their behaviour, state-space geometry and dynamics across dense training checkpoints. Because overall accuracy cannot separate simple heuristics from Bayesian inference, we measure how much of the previous belief a network retains as a function of the inferred hazard: any hazard-blind integrator retains a non-negative share, whereas hazard-gated inference inverts the old belief when switches are frequent. All architectures learn in two stages. They first settle on the best hazard-blind integrator, the last-evidence rule at low noise and a fixed leak at higher noise, a one-dimensional solution without persistent dynamics. During this plateau a hazard signal grows in low-variance directions; at the transition it becomes a leading axis with its own slow mode and then takes control of the belief update, bringing retention close to the Bayesian profile. Swapping in another trial's hazard state sets the sign of retention in every final network at low noise, and networks trained to report the last sample represent hazard without ever gating. In gated networks the transition is also a weight-space event: new components of the recurrent weight change read the hazard axis, and in GRUs the reset gate implements the gating. Networks trained without labels, only to predict the next sample, reverse the order: hazard first, the newest sample last. Pre-training as a hazard-blind integrator speeds later gating, whereas long pre-training on the last-evidence rule can block it. Representing volatility is therefore not the same as using it, the order of stages follows what the objective rewards, and variance-based dimensionality can misrepresent the computation.
+Inference in a changing world requires tracking both a latent state and how often it changes. We trained vanilla RNNs, GRUs and LSTMs on a change-point task with an unknown, trial-specific hazard rate and followed their behaviour, state-space geometry and dynamics across dense training checkpoints. Because overall accuracy cannot separate simple heuristics from Bayesian inference, we measure how much of the previous belief a network retains as a function of the inferred hazard: any hazard-blind integrator retains a non-negative share, whereas hazard-gated inference inverts the old belief when switches are frequent. All architectures learn in two stages. They first settle on the best hazard-blind integrator, the last-evidence rule at low noise and a fixed leak at higher noise, a one-dimensional solution without persistent dynamics. During this plateau a hazard signal grows in low-variance directions; at the transition it becomes a leading axis with its own slow mode and then takes control of the belief update, bringing retention close to the Bayesian profile. Swapping in another trial's hazard state sets the sign of retention in every final network at low noise, and networks trained to report the last sample represent hazard without ever gating. In gated networks the transition is also a weight-space event: new components of the recurrent weight change read the hazard axis, and in GRUs the reset gate implements the gating. Networks trained without labels, only to predict the next sample, reverse the order: hazard first, the newest sample last. Pre-training as a hazard-blind integrator speeds later gating, whereas pre-training on the last-evidence rule can block it. Representing volatility is therefore not the same as using it, the order of stages follows what the objective rewards, and variance-based dimensionality can misrepresent the computation.
 
 \end{abstract}
 \section{Introduction}
@@ -98,7 +98,7 @@ We train vanilla RNNs, GRUs and LSTMs (10 seeds each) at three noise levels and 
 \item \textbf{Causality.} The hazard signal in the state is the gate. We swap a network's state for one with the same belief but a different hazard; the swap sets the sign of retention in all 30 final networks at σ = 1, including vanilla RNNs. In GRUs and LSTMs, imposing a decoded hazard value along its encoding axis reproduces the retention of an ideal observer told that value.
 \item \textbf{Mechanism.} In gated networks, promotion is also an event in the weights. New components of the recurrent weight change appear, and from then on the updates read the hazard axis. In the GRU the reset gate implements the gating: clamping it removes most of the hazard dependence. In the LSTM the forget and output gates share the job.
 \item \textbf{Without labels, the order reverses.} Networks trained only to predict the next sample never pass through a hazard-blind stage. Under that objective ignoring hazard is worthless, so they learn hazard first and integrate the newest sample last, again after a plateau and an abrupt transition.
-\item \textbf{Stepping stone or trap.} Pre-training networks as hazard-blind integrators speeds up later gating. Long pre-training on copying the last sample delays or blocks it.
+\item \textbf{Stepping stone or trap.} Pre-training networks as hazard-blind integrators speeds up later gating at both noise levels tested. Pre-training them to copy the last sample delays or blocks gating, unless it is brief and the network would have learned that rule anyway.
 \item \textbf{Robustness.}
 \begin{itemize}
 \item \textbf{Noise.} The same two stages appear at higher noise, where stage 1 is a longer leaky integration. There, the hazard representation and gating grow together rather than one after the other.
@@ -302,30 +302,49 @@ Here a hazard-blind solution is worthless. Because hazard is uniform on (0, 1), 
 The plateau-then-jump structure therefore survives without labels, but the order of the pieces reverses. Volatility is learned first and the newest sample last, because under this objective nothing can be gained before hazard is known.
 
 \subsection{A hazard-blind head start helps; a heuristic head start can trap}
-Does the hazard-blind stage help or hinder later gating? Before the joint objective, we trained networks for 5 or 15 epochs on one of two hazard-blind report tasks (Fig 11; \texttt{results/\allowbreak{}pretrain/\allowbreak{}sigma\_1/\allowbreak{}RESULTS.md}; seeds 0–4, each with the same initial weights as its baseline run).
+Does the hazard-blind stage help or hinder later gating? Before the joint objective, we trained networks for 5 or 15 epochs on one of two hazard-blind report tasks, then switched to the joint objective (Fig 11; \texttt{results/\allowbreak{}pretrain/\allowbreak{}RESULTS.md}; 10 seeds per condition at σ = 1 and σ = 2). Each pre-trained network shares its initial weights and data order with a baseline run of the same seed, so we compare every network with its own baseline.
 
 \begin{itemize}
-\item \textbf{Stable world.} Report the true state on trials with hazard below 0.2, where integrating everything is close to optimal. This produces a perfect integrator: retention +0.42–0.49 in the low-hazard quartile and +0.20–0.24 in the high-hazard one.
-\item \textbf{Last evidence.} Report the sign of the last sample. This produces the heuristic: conflict-trial accuracy 0.01–0.04.
+\item \textbf{Stable world.} Report the true state on trials with hazard below 0.2, where integrating everything is close to optimal. This produces an integrator. Its retention is positive in both hazard quartiles: q1 +0.42 and q4 +0.22 at σ = 1; q1 +0.9 and q4 +0.35 at σ = 2.
+\item \textbf{Last evidence.} Report the sign of the last sample. This produces the heuristic, with conflict-trial accuracy 0.01–0.04.
 \end{itemize}
-Starting from the integrator speeds up gating.
+\textbf{Statistics.} Gating onset t\_gate is counted in epochs after the switch. For each comparison we report:
 
 \begin{itemize}
-\item \textbf{GRU.} Gating onset after the switch falls from 10.0 epochs to 6.5 (5 epochs of pre-training) and 4.0 (15 epochs); every seed is earlier (10/10).
-\item \textbf{LSTM.} It falls from 6.5 to 4.0 and 2.5 (10/10 seeds earlier).
-\item \textbf{Vanilla RNN.} It falls from 11.5 to 6.5 with 5 epochs of pre-training (4/5 seeds earlier); 15 epochs give a mixed result.
-\item \textbf{How.} The integrator is not kept as it is. Within half an epoch of the switch, its retention collapses in both hazard quartiles. But it starts with hazard partly decodable (R² 0.33–0.43, a by-product of integrating), and the gated solution forms faster from there.
+\item Δ, the paired difference from the network's own baseline run, as a median with a 95\% bootstrap CI over seeds;
+\item a two-sided Wilcoxon signed-rank p, Holm-corrected over the four conditions within each architecture.
 \end{itemize}
-Starting from the heuristic is different.
+A network that never gates within 30 epochs is ranked after every network that does. The Δ values for such networks are therefore lower bounds.
+
+\begin{center}\small\begin{tabular}{lccc}\toprule
+Δt\_gate (epochs) & GRU & LSTM & vanilla RNN \\\midrule
+\textbf{σ = 1: baseline onset} & 10.0 & 5.5 & 11.5 \\
+stable world, 5 ep & −4.25 [−5.5, −3.0] ** & −2.5 [−2.75, −2.0] ** & −2.25 [−4.5, +0.75] \\
+stable world, 15 ep & −7.0 [−7.5, −6.0] ** & −3.25 [−4.5, −2.25] ** & −4.0 [−6.0, +1.0] \\
+last evidence, 5 ep & −3.0 [−4.0, −2.25] ** & +1.5 [0, +3.0] * & ≥ +18 [+6, +21] * (5/10) \\
+last evidence, 15 ep & −2.5 [−3.25, −0.5] & ≥ +19 [+15.5, +25.5] ** (7/10) & never (0/10) \\
+\textbf{σ = 2: baseline onset} & 9.5 & 8.75 & 23.0 (7/10) \\
+stable world, 5 ep & −2.25 [−3.75, −1.5] ** & −1.25 [−3.25, 0] & −1.5 [−11, +4] \\
+stable world, 15 ep & −4.0 [−4.5, −2.5] ** & −2.25 [−3.5, −1.0] * & −8.5 [−18.75, −5.0] \\
+last evidence, 5 ep & +4.25 [+2.5, +5.5] ** & ≥ +22 ** (1/10) & never (0/10) \\
+last evidence, 15 ep & ≥ +14.75 [+10, +19.75] ** (8/10) & ≥ +22 ** (1/10) & never (0/10) \\
+\bottomrule\end{tabular}\end{center}
+Entries are the median paired Δ with a 95\% bootstrap CI. Stars give the Holm-corrected Wilcoxon p (** < 0.01, * < 0.05). In parentheses is the number of runs that gate within 30 epochs, where that is below 10/10. Seed counts and exact p values are in \texttt{results/\allowbreak{}pretrain/\allowbreak{}RESULTS.md}.
+
+\textbf{An integrator head start speeds up gating.} At σ = 1, all 20 GRUs and all 20 LSTMs start gating earlier than their own baseline runs. At σ = 2, 19 of 20 GRUs and 16 of 20 LSTMs do. The vanilla RNN shows the same trend, but less reliably (Holm p 0.06–0.25).
+
+The integrator is not kept as it is. Within half an epoch of the switch, its retention collapses in both hazard quartiles (GRU, σ = 1: q1 0.42 → 0.08). But it starts with hazard partly decodable (R² 0.25–0.45, a by-product of integrating), and the gated solution forms faster from there.
+
+\textbf{A heuristic head start helps only where it matches ordinary stage 1.}
 
 \begin{itemize}
-\item \textbf{GRU.} It gates slightly earlier (by 2.5–3 epochs).
-\item \textbf{LSTM.} 15 epochs of pre-training delay gating by 15.5 epochs (5/5 seeds).
-\item \textbf{Vanilla RNN.} After 5 epochs only 3 of 5 gate, all late. After 15 epochs none represents hazard or integrates within 30 epochs.
+\item \textbf{σ = 1, GRUs.} Here the last-evidence rule is what GRUs and LSTMs learn on their own during the plateau. Five epochs of it speed up GRU gating (10/10 seeds) and delay LSTM gating by only 1.5 epochs.
+\item \textbf{σ = 1, longer training on it.} It becomes a trap: LSTMs gate at least 19 epochs late, and no vanilla RNN learns hazard or gating within 30 epochs.
+\item \textbf{σ = 2.} Here ordinary stage 1 is a leaky integrator, and even 5 epochs on the last-evidence rule are harmful. GRUs gate 4.25 epochs late (10/10 seeds). At either duration, only 1 of 10 LSTMs and none of the vanilla RNNs gate at all. Of these 40 networks, only 6 ever represent hazard (R² > 0.5), none before epoch 18.
 \end{itemize}
-Every network that gates reaches the baseline's final retention. Pre-training changes when gating arrives, not what it becomes.
+Every network that gates reaches its baseline's final retention (q1 0.24–0.33, q4 −0.24 to −0.36). Pre-training changes when gating arrives, not what it becomes.
 
-Not all hazard-blind solutions are equal. Integration, the stage-1 solution at higher noise and in vanilla RNNs, is a stepping stone to gating. The last-evidence rule, stage 1 of GRUs and LSTMs at σ = 1, is harmless for a few epochs, about as long as the ordinary plateau. The longer it is trained, the harder it becomes to leave.
+Not all hazard-blind solutions are equal. An integrator is a stepping stone to gating at both noise levels. Holding the last-evidence rule, which carries no hazard signal, is a trap unless it is held briefly and is what the network would have learned anyway.
 
 
 \section{Discussion}
@@ -353,9 +372,9 @@ The hazard-blind solutions are the easiest good solutions to find.
 \textbf{Stepping stone or trap?} Is the hazard-blind stage a local optimum that delays the gated solution? The pre-training experiment (Fig 11) says it depends on which hazard-blind solution the network holds.
 
 \begin{itemize}
-\item \textbf{Integration helps.} Networks pre-trained as integrators in a stable world gate sooner after the switch. All 10 GRUs and all 10 LSTMs are faster than their own baseline runs.
-\item \textbf{A short heuristic phase is harmless.} Pre-training on the last-evidence rule for 5 epochs, about the length of the ordinary σ = 1 plateau, changes little.
-\item \textbf{A long heuristic phase can trap.} After 15 epochs of it, LSTMs are delayed by 15 epochs, and vanilla RNNs never leave.
+\item \textbf{Integration helps.} Networks pre-trained as integrators in a stable world gate sooner after the switch. At σ = 1 all 20 GRUs and all 20 LSTMs are faster than their own baseline runs, and at σ = 2, 35 of 40 are (Holm-corrected p ≤ 0.02 in 7 of 8 comparisons).
+\item \textbf{The last-evidence rule helps only briefly, and only where it is the natural stage 1.} At σ = 1, where GRUs and LSTMs learn that rule on their own, 5 epochs of it are harmless or helpful. Fifteen epochs delay LSTMs by at least 19 epochs, and vanilla RNNs never leave.
+\item \textbf{Where the natural stage 1 is a leaky integrator, the heuristic traps.} At σ = 2, even 5 epochs of it delay every GRU. Almost no LSTM or vanilla RNN gates at all.
 \end{itemize}
 Pre-training on simpler sub-tasks is known to shape the strategies networks later adopt \citep{hocker2025compositional,molanomazon2023recurrent}. We add that the content of the simple strategy matters. Integration carries a partial hazard signal, a by-product of integrating, that the gated solution can grow from. The last-evidence rule carries none, and it becomes harder to leave the longer it is reinforced.
 
@@ -406,7 +425,7 @@ Humans and rats adjust their evidence leak to the environment's volatility \cite
 \subsection{Limitations}
 \begin{itemize}
 \item \textbf{Simple task.} One task with binary states and 20 items per trial. Whether the same stages appear with continuous states or longer horizons is open.
-\item \textbf{Training regime.} The main sweep uses one optimiser setting and one width. A smaller check (3 seeds; learning rate 10⁻³ and 10⁻⁴; 64 and 256 units) preserved the order of stages in every run that gated. That check is small, and other optimisers are untested. The pre-training experiment used 5 seeds, σ = 1 and two pre-tasks only.
+\item \textbf{Training regime.} The main sweep uses one optimiser setting and one width. A smaller check (3 seeds; learning rate 10⁻³ and 10⁻⁴; 64 and 256 units) preserved the order of stages in every run that gated. That check is small, and other optimisers are untested. The pre-training experiment used two pre-tasks and two noise levels only.
 \item \textbf{Self-supervised runs.} At σ = 2 and 3 the next-sample objective carries almost no learning signal, so those runs speak only weakly to stage order. The mechanism analyses cover supervised networks only.
 \item \textbf{Diagnostic.} The retention measure is a linear regression on the Bayesian quantities. It summarises behaviour within hazard quartiles but does not identify the network's internal algorithm.
 \item \textbf{Analysis subsets.} Slow-mode and latent-circuit analyses used 5 seeds; latent circuits in a PC basis are biased against low-variance belief directions.
@@ -421,7 +440,7 @@ early, alongside a weak hazard signal.
 \end{itemize}
 \end{itemize}
 \subsection{Conclusion}
-Learning to infer in a volatile world, these networks first find a good answer that ignores volatility. They then quietly build a representation of volatility, and finally hand it control of their memory. In gated networks that handover is a concrete event: new weight components that read the hazard axis, routed through a specific gate. Which piece is learned first depends on what the objective rewards. Without labels, volatility comes first. And the hazard-blind stage is not simply an obstacle. Starting from an integrator speeds gating, while a long-trained last-sample heuristic can block it. Looking only at behaviour or at variance-based dimensionality would miss or misread the middle step. Causal manipulation of the state makes it visible.
+Learning to infer in a volatile world, these networks first find a good answer that ignores volatility. They then quietly build a representation of volatility, and finally hand it control of their memory. In gated networks that handover is a concrete event: new weight components that read the hazard axis, routed through a specific gate. Which piece is learned first depends on what the objective rewards. Without labels, volatility comes first. And the hazard-blind stage is not simply an obstacle. Starting from an integrator speeds gating, while a last-sample heuristic, unless held briefly where it is the natural first stage, delays or blocks it. Looking only at behaviour or at variance-based dimensionality would miss or misread the middle step. Causal manipulation of the state makes it visible.
 
 
 \section{Methods}
@@ -663,14 +682,19 @@ quartiles of the Bayesian hazard estimate after item k−1.
 \item ``stable world'': $s_{K}$, on training trials with hazard < 0.2 only.
 \end{itemize}
 \item \textbf{Switch.} The Adam optimiser was then re-initialised, and the joint objective trained for 30 epochs with the usual checkpoints. Checkpoint 0 is the pre-trained network.
-\item \textbf{Runs.} Seeds 0–4, with the same initial weights as the baseline runs of those seeds; 3 architectures × 2 tasks × 2 durations at σ = 1.
+\item \textbf{Runs.} Seeds 0–9, with the same initial weights and data order as the baseline joint runs of those seeds; 3 architectures × 2 tasks × 2 durations, at σ = 1 and σ = 2 (240 runs).
 \item \textbf{Measures.} At every half epoch up to 15, then every epoch, we computed:
 \begin{itemize}
 \item retention q1–q4;
 \item full-state hazard R² (cross-validated ridge on the Bayesian hazard mean, items 6–19);
 \item the events t\_integrate (q1 > 0.1), t\_hazard (R² > 0.5) and t\_gate (q4 < −0.2 with q1 > 0.05, two consecutive checkpoints).
 \end{itemize}
-\item \textbf{Statistics.} Differences are paired by seed against the baseline. We report sign counts, because with 5 seeds the smallest possible two-sided Wilcoxon p is 0.0625.
+\item \textbf{Statistics.} Each event time is compared with the baseline run of the same seed.
+\begin{itemize}
+\item We report the median paired difference, with a 95\% percentile bootstrap CI (5000 resamples of seeds), and the counts of seeds earlier and later.
+\item The test is a two-sided Wilcoxon signed-rank test (zero differences dropped), Holm-corrected over the four pre-training conditions within each architecture, event and σ.
+\item A run that never reaches an event within 30 epochs is assigned 31 epochs. That ranks it after every observed time, and its difference becomes a lower bound.
+\end{itemize}
 \end{itemize}
 \subsection{Software}
 PyTorch, on a single GTX 1070 GPU. The code is in \texttt{paper/\allowbreak{}src/\allowbreak{}helitask} and \texttt{paper/\allowbreak{}scripts}. \texttt{scripts/\allowbreak{}selftest.py} checks the observer against reference tables and the step-wise model updates against cuDNN.

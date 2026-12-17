@@ -119,8 +119,9 @@ marker we find:
    integrate the newest sample last, again after a plateau and an abrupt
    transition.
 9. **Stepping stone or trap.** Pre-training networks as hazard-blind
-   integrators speeds up later gating. Long pre-training on copying the last
-   sample delays or blocks it.
+   integrators speeds up later gating at both noise levels tested.
+   Pre-training them to copy the last sample delays or blocks gating, unless
+   it is brief and the network would have learned that rule anyway.
 10. **Robustness.**
    - **Noise.** The same two stages appear at higher noise, where stage 1 is
      a longer leaky integration. There, the hazard representation and gating
