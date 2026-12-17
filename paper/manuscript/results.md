@@ -186,3 +186,21 @@ predicted (Fig 3; `results/stage_order/RESULTS.md`).
   sign of retention, more strongly than the Bayesian reference (GRU −0.17 vs
   −0.09 for high-hazard donors). A weak hazard trace outside the leading
   dimensions is therefore enough to gate.
+
+## 8. Robustness to learning rate and width
+
+Three seeds per architecture were trained at σ = 1 with each of four changes
+(Methods): learning rate 10⁻³ or 10⁻⁴, and 64 or 256 units. The sequence is
+unchanged (`results/robust/RESULTS.md`).
+
+- **Order.** In all 39 runs that gate, hazard becomes decodable before or at
+  gating.
+- **Stage 1.** It is hazard-blind in every variant: GRU and LSTM retention is
+  ≈ 0 in every quartile.
+- **Final networks.** They reach Bayes-like retention profiles (final q4
+  −0.29 to −0.39).
+- **Timing differs.** Vanilla RNNs are the most sensitive: only 1 of 3 gates
+  within 30 epochs at learning rate 10⁻³. They also show a brief uniform
+  negative carry-over early at 10⁻⁴. We exclude it with a stricter gating
+  criterion: q4 < −0.2 and q1 > 0.05. At σ = 1 this criterion gives the same
+  event times as the original one.

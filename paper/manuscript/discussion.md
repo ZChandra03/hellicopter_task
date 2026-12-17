@@ -105,9 +105,10 @@ tested with existing training-history datasets [verify].
 
 - **Simple task.** One task with binary states and 20 items per trial. Whether
   the same stages appear with continuous states or longer horizons is open.
-- **Training regime.** A single optimiser setting and a single network width
-  (128 units). We have not tested whether the order of stages depends on
-  learning rate or width.
+- **Training regime.** The main sweep uses one optimiser setting and one width.
+  A smaller check (3 seeds; learning rate 10⁻³ and 10⁻⁴; 64 and 256 units)
+  preserved the order of stages in every run that gated. That check is small,
+  and other optimisers and curricula are untested.
 - **Diagnostic.** The retention measure is a linear regression on the
   Bayesian quantities. It summarises behaviour within hazard quartiles but
   does not identify the network's internal algorithm.

@@ -28,6 +28,15 @@ ap.add_argument("--objective", nargs="*", default=["joint", "report"])
 a = ap.parse_args()
 
 
+def first_gate(ep, q1, q4):
+    """q4 < -0.2 while q1 > 0.05 (hazard-dependent sign), 2 consecutive checkpoints."""
+    ok = (q4 < -0.2) & (q1 > 0.05)
+    for i in range(len(ok) - 1):
+        if ok[i] and ok[i + 1]:
+            return ep[i]
+    return np.nan
+
+
 def first_cross(ep, y, thr, above=True):
     ok = (y > thr) if above else (y < thr)
     for i in range(len(ok) - 1):
@@ -47,6 +56,7 @@ for s in a.sigmas:
         rows.append({"sigma": s, "arch": arch, "objective": obj, "seed": seed,
                      "t_integrate": first_cross(ep, d.net_retain_rel_q1.values, 0.1, True),
                      "t_invert": first_cross(ep, d.net_retain_rel_q4.values, -0.2, False),
+                 "t_gate": first_gate(ep, d.net_retain_rel_q1.values, d.net_retain_rel_q4.values),
                      "t_hazard": first_cross(ep, d.dec_hmean_full.values, 0.5, True),
                      "final_q1": d.net_retain_rel_q1.values[-1], "final_q4": d.net_retain_rel_q4.values[-1]})
 D = pd.DataFrame(rows)

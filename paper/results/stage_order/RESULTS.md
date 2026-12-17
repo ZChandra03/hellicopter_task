@@ -40,3 +40,19 @@ Events per run (first of 2 consecutive checkpoints):
   against Bayes −0.09 at this noise level (patching reference).
 - **Report-only** follows the same order where it gates at all; `lastev_joint`
   never integrates or inverts at any σ.
+
+## Stricter gating event (added after the robustness sweep)
+
+`t_gate` requires q4 < −0.2 **and** q1 > 0.05. This excludes a uniform
+negative carry-over transient seen in lr 1e-4 vanilla RNNs.
+
+- **σ = 1.** `t_gate` equals `t_invert` in all 30 joint runs, and hazard
+  becomes decodable before or at gating in 30/30 runs. Under the old
+  definition the LSTM count was 9/10.
+- **σ = 2.**
+  - Gating precedes R² > 0.5 in about half of GRU runs (5/10 hazard first)
+    and most LSTM runs (2/10 hazard first). At this noise level the hazard
+    signal is partial when gating starts.
+  - RNN: 6/10 runs gate; in all 5 with both events, hazard comes first.
+- **σ = 3.** 2/10 GRU, 2/10 LSTM and 0/10 RNN runs meet the stricter
+  criterion.
