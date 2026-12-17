@@ -1,6 +1,6 @@
 # Citations: status (checked 2026-12-17)
 
-All 13 references in the drafts were confirmed. For each, the title, authors,
+All 15 references in the drafts were confirmed. For each, the title, authors,
 year, venue and DOI or identifier were checked against PubMed (biomedical
 venues), the arXiv listing, or the NeurIPS proceedings page. Each was also
 checked against the sentence that cites it. All are in `references.bib`.
@@ -28,6 +28,11 @@ These need a reference chosen and checked; none has been added.
 
 - Other studies of the learning dynamics of RNNs on cognitive tasks, i.e.
   related work on staged learning in recurrent networks.
-- Methods: participation ratio as a dimensionality measure, and linear CKA.
-- Methods: interchange interventions / activation patching, the method behind
-  state patching.
+- Methods: participation ratio. A candidate, Gao et al. 2017 (bioRxiv,
+  doi:10.1101/214262), exists, but I could not confirm that it defines or uses
+  the participation ratio, so it is not cited.
+
+Added after checking:
+- Kornblith et al. 2019 (ICML), for linear CKA.
+- Geiger et al. 2021 (NeurIPS; arXiv 2106.02997), for interchange
+  interventions, i.e. state patching.

@@ -150,7 +150,7 @@ validation trial: h for the RNN and GRU, [h, c] for the LSTM.
 - **Subspace change.**
   - Principal angles between the top-3 PC subspaces of a checkpoint and of the
     final network.
-  - Linear CKA to the final network's states.
+  - Linear CKA (Kornblith et al. 2019) to the final network's states.
   - Fraction of variance outside the top-2 plane of the epoch-3 network.
 - **Stages.**
   - Heuristic stage: the checkpoint 1 epoch before the run's t20 of hazard
@@ -193,7 +193,7 @@ Interventions use 2,000 training trials and 60,000 sampled states.
   univariate hazard encoding axis until a ridge hazard decoder reads h*. We
   use h* ∈ {0.2, 0.35, 0.5, 0.65, 0.8}. The reference is a Bayesian observer
   given the fixed hazard h*.
-- **State patching.**
+- **State patching** (an interchange intervention; Geiger et al. 2021).
   1. The state just before the last sample (timestep T − 2) of each recipient
      trial is replaced by the state of a donor trial with matched Bayesian
      belief L_{K−1} (tolerance 0.25; median |ΔL| 0.12). Donors come from the
