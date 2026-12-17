@@ -127,3 +127,64 @@ def latent_circuit_fit(S_tr: torch.Tensor, S_va: torch.Tensor, x_tr: torch.Tenso
     agree = lambda a, b: float(((a >= 0) == (b >= 0)).float().mean())  # noqa: E731
     return {"k": k, "lc_pc_r2": float(r2), "lc_rep_agree": agree(r_hat, r_true), "lc_haz_agree": agree(z_hat, z_true),
             "proj_rep_agree": agree(r_proj, r_true), "proj_haz_agree": agree(z_proj, z_true)}
+
+
+def embedded_circuit_fit(S_tr: torch.Tensor, S_va: torch.Tensor, x_tr: torch.Tensor, x_va: torch.Tensor,
+                         mu: torch.Tensor, V: torch.Tensor, teacher, k: int, ev_idx, steps: int = 4000,
+                         lr: float = 3e-3, batch: int = 250, seed: int = 0, out_weight: float = 1.0) -> dict:
+    """Latent circuit with a *learned* orthonormal embedding Q (D x k), in the
+    spirit of Langdon & Engel's latent-circuit model.
+
+    A k-unit GRU produces z_t; the teacher state is reconstructed as
+    s_hat = mu + z_t Q^T. Loss = fraction of teacher state variance left
+    unexplained + out_weight * MSE between the teacher's own report/hazard
+    readouts of s_hat and of s, at every evidence step. Unlike
+    ``latent_circuit_fit`` (fixed top-k PCs), Q can pick up low-variance but
+    output-relevant directions. Q is initialised from the top-k PCs.
+    """
+    dev = x_tr.device
+    idx = torch.as_tensor(ev_idx, device=dev)
+    var_tot = (S_tr - mu).pow(2).sum(-1).mean()
+
+    def outputs(s):
+        h = teacher.readout_h(s)
+        return teacher.rep_head(h).squeeze(-1).clamp(-10, 10), teacher.haz_head(h).squeeze(-1).clamp(-10, 10)
+
+    with torch.no_grad():
+        Rtr, Htr = zip(*[outputs(S_tr[i:i + 250].index_select(1, idx)) for i in range(0, len(S_tr), 250)])
+        Rtr, Htr = torch.cat(Rtr), torch.cat(Htr)
+    torch.manual_seed(seed)
+    st = TwoHeadRNN("gru", x_tr.shape[-1], k).to(dev)
+    emb = torch.nn.Linear(k, k).to(dev)
+    A = torch.nn.Parameter(V[:, :k].clone())
+    params = list(st.rnn.parameters()) + list(emb.parameters()) + [A]
+    opt = torch.optim.Adam(params, lr=lr)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps)
+    g = torch.Generator(device="cpu").manual_seed(seed)
+    for _ in range(steps):
+        Q, _ = torch.linalg.qr(A)
+        b = torch.randint(0, len(x_tr), (batch,), generator=g).to(dev)
+        _, _, hs = st(x_tr[b])
+        s_hat = mu + emb(hs) @ Q.T
+        rec = (s_hat - S_tr[b]).pow(2).sum(-1).mean() / var_tot
+        r, z = outputs(s_hat.index_select(1, idx))
+        loss = rec + out_weight * (((r - Rtr[b]) ** 2).mean() + ((z - Htr[b]) ** 2).mean())
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(params, 1.0)
+        opt.step()
+        sched.step()
+    with torch.no_grad():
+        Q, _ = torch.linalg.qr(A)
+        yh = torch.cat([emb(st(x_va[i:i + 250])[2]) for i in range(0, len(x_va), 250)])
+        Yva = (S_va - mu) @ Q
+        r2 = 1 - ((yh - Yva) ** 2).sum() / ((Yva - Yva.mean((0, 1))) ** 2).sum()
+        var_cap = float(Yva.pow(2).sum(-1).mean() / (S_va - mu).pow(2).sum(-1).mean())
+        r_hat, z_hat = outputs(mu + yh[:, -1] @ Q.T)
+        r_true, z_true = outputs(S_va[:, -1])
+        r_proj, z_proj = outputs(mu + Yva[:, -1] @ Q.T)
+        ang = torch.linalg.svdvals(Q.T @ V[:, :k]).clamp(max=1)
+    agree = lambda a, b: float(((a >= 0) == (b >= 0)).float().mean())  # noqa: E731
+    return {"k": k, "ec_q_r2": float(r2), "ec_rep_agree": agree(r_hat, r_true), "ec_haz_agree": agree(z_hat, z_true),
+            "ec_proj_rep_agree": agree(r_proj, r_true), "ec_proj_haz_agree": agree(z_proj, z_true),
+            "ec_var_captured": var_cap, "ec_mean_cos_to_pcs": float(ang.mean())}

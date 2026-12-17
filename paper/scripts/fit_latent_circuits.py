@@ -25,8 +25,8 @@ import torch  # noqa: E402
 
 import _path  # noqa: F401,E402
 from helitask import statespace as ss  # noqa: E402
-from helitask.data import encode_inputs, load_split, sigma_key  # noqa: E402
-from helitask.distill import latent_circuit_fit  # noqa: E402
+from helitask.data import encode_inputs, evidence_step_indices, load_split, sigma_key  # noqa: E402
+from helitask.distill import embedded_circuit_fit, latent_circuit_fit  # noqa: E402
 from helitask.models import TwoHeadRNN  # noqa: E402
 
 PAPER = Path(__file__).resolve().parents[1]
@@ -38,6 +38,10 @@ ap.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2, 3, 4])
 ap.add_argument("--ks", nargs="*", type=int, default=[1, 2, 3, 4, 6])
 ap.add_argument("--stages", nargs="*", default=["heuristic", "transition", "final"])
 ap.add_argument("--steps", type=int, default=4000)
+ap.add_argument("--out-weight", type=float, default=1.0)
+ap.add_argument("--tag", default="")
+ap.add_argument("--method", choices=["pc", "embedded"], default="pc",
+                help="pc: fit fixed top-k PCs; embedded: learn the k-dim embedding with an output loss")
 a = ap.parse_args()
 torch.set_num_threads(1)
 dev = torch.device("cuda")
@@ -45,12 +49,13 @@ sk = sigma_key(a.sigma)
 root = PAPER / "results" / "runs" / sk
 out_dir = PAPER / "results" / "circuits" / sk
 out_dir.mkdir(parents=True, exist_ok=True)
-out_csv = out_dir / "latent_circuits.csv"
+out_csv = out_dir / ("latent_circuits.csv" if a.method == "pc" else f"embedded_circuits{a.tag}.csv")
 done = pd.read_csv(out_csv) if out_csv.exists() else pd.DataFrame(columns=["arch", "objective", "seed", "stage", "k"])
 done_keys = {tuple(r) for r in done[["arch", "objective", "seed", "stage", "k"]].astype(str).itertuples(index=False)}
 tt = pd.read_csv(PAPER / "results" / "transitions" / sk / "transition_times.csv")
 x_tr = encode_inputs(load_split(a.sigma, "train").evidence).to(dev)
 x_va = encode_inputs(load_split(a.sigma, "val").evidence).to(dev)
+EV_IDX = evidence_step_indices()
 
 
 @torch.no_grad()
@@ -78,6 +83,8 @@ for arch in a.arch:
                   "transition": t50 if np.isfinite(t50) else np.nan,
                   "final": float(man.epoch.max())}
             model = TwoHeadRNN(arch, cfg["n_input"], cfg["n_rnn"]).to(dev).eval()
+            for p_ in model.parameters():
+                p_.requires_grad_(False)
             for stage in a.stages:
                 if not np.isfinite(ep[stage]):
                     continue
@@ -92,7 +99,11 @@ for arch in a.arch:
                 V = torch.tensor(V, dtype=torch.float32, device=dev)
                 for k in todo:
                     t0 = time.time()
-                    r = latent_circuit_fit(S_tr, S_va, x_tr, x_va, mu, V, model, k, steps=a.steps)
+                    if a.method == "pc":
+                        r = latent_circuit_fit(S_tr, S_va, x_tr, x_va, mu, V, model, k, steps=a.steps)
+                    else:
+                        r = embedded_circuit_fit(S_tr, S_va, x_tr, x_va, mu, V, model, k, EV_IDX, steps=a.steps,
+                                                 out_weight=a.out_weight)
                     row = {"arch": arch, "objective": obj, "seed": seed, "stage": stage,
                            "epoch": float(man.epoch[i]), **r, "secs": time.time() - t0}
                     pd.DataFrame([row]).to_csv(out_csv, mode="a", header=not out_csv.exists(), index=False)
