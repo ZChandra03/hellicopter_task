@@ -189,10 +189,33 @@ There are three phases:
 
 ## Caveats
 
-- The gating index of a hazard-blind integrator is not exactly 0. The
-  vanilla RNN's early leaky-integrator stage and the report-only RNN sit at
-  0.15–0.18 with no hazard representation, so treat about 0.15 as the
-  baseline for "no gating".
+- **The gating index alone is confounded by leaky integration.** I simulated
+  hazard-blind leaky integrators `z = sum_k lambda^(K-k) llr_k` on the same
+  trials and ran the same regression:
+
+  | lambda | gating index | q4 retention |
+  |---|---|---|
+  | 0.4 | 0.16 | +0.24 |
+  | 0.6 | 0.43 | +0.32 |
+  | 0.8 | 1.03 | +0.40 |
+
+  A hazard-blind integrator never gives *negative* retention at high hazard.
+  The decisive signature is therefore the **sign inversion** in the top
+  hazard quartile: q4 retention is −0.34 (GRU), −0.34 (LSTM) and −0.31 (RNN)
+  in the networks, against −0.34 for the Bayesian observer. The controls show
+  only a weak inversion:
+
+  | control | q4 retention |
+  |---|---|
+  | `lastev_joint` GRU | −0.02 |
+  | `lastev_joint` LSTM | −0.02 |
+  | `lastev_joint` RNN | −0.01 |
+  | report-only RNN (no hazard representation) | −0.11 |
+
+  So read the magnitude of the q4 inversion, not just its sign. The early
+  vanilla-RNN and report-only-RNN gating index of about 0.15–0.18 matches a
+  leaky integrator with lambda ≈ 0.4. Gating-index time courses should be
+  read together with q4 retention.
 - Functional dimension from confined rollouts underestimates fidelity when
   confinement pushes states off-manifold. LSTM and RNN values (6–8) should be
   read with the latent-circuit fits, which are pending.
