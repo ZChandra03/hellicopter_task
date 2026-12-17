@@ -118,11 +118,14 @@ behaviour and neural activity are tracked across training.
   directions.
 - **Vanilla RNNs at σ = 2.** Only 7 of 10 vanilla RNNs show the patching
   effect, and their hazard code resists linear steering.
-- **Event thresholds.** Stage timings depend on thresholds. The inversion
-  threshold (q4 < −0.2) was set outside the range any hazard-blind integrator
-  can reach. A laxer threshold (−0.1) misclassifies early vanilla RNNs and
-  LSTMs, whose q4 retention sits near −0.1. A systematic sensitivity analysis
-  is still to do.
+- **Event thresholds.** Stage timings depend on thresholds. In a sweep over
+  60 threshold combinations, two orderings held:
+  - hazard-blind carry-over before strong gating (σ = 1 and 2);
+  - hazard decodability before strong gating (σ = 1).
+
+  "Hazard first" did not hold at σ = 2, where hazard representation and
+  gating develop together. Weak gating (q4 ≈ −0.1) in vanilla RNNs appears
+  early, alongside a weak hazard signal.
 
 ## Conclusion
 

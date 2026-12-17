@@ -104,7 +104,12 @@ We train vanilla RNNs, GRUs and LSTMs (10 seeds each) at three noise levels and 
 \item \textbf{Gating.} Only afterwards, over several epochs, does the hazard axis come to control the belief update: the old belief is kept at low hazard and inverted at high hazard. In state space the belief fans out from the hazard axis, and the fan flips above h = 0.5. Quartile by quartile, the network's retention matches the Bayesian observer's.
 \item \textbf{What gating needs.} It requires both a hazard representation and a report target that rewards using it. Networks trained to report the last sample learn hazard, its slow mode and the dimension expansion, but they never gate.
 \item \textbf{Causality.} The hazard signal in the state is the gate. We swap a network's state for one with the same belief but a different hazard; the swap sets the sign of retention in all 30 final networks at σ = 1, including vanilla RNNs. In GRUs and LSTMs, imposing a decoded hazard value along its encoding axis reproduces the retention of an ideal observer told that value.
-\item \textbf{Robustness.} The same two stages appear at higher noise, where stage 1 is a longer leaky integration. The details differ between architectures: in the LSTM and RNN the belief ends up in a low-variance direction, so variance-based dimensionality overstates how complex the solution is.
+\item \textbf{Robustness.}
+\begin{itemize}
+\item \textbf{Noise.} The same two stages appear at higher noise, where stage 1 is a longer leaky integration. There, the hazard representation and gating grow together rather than one after the other.
+\item \textbf{Training settings.} The order of stages is unchanged by learning rate or network width, and the conclusions survive a sweep over the event thresholds.
+\item \textbf{Architectures.} In the LSTM and RNN the belief ends up in a low-variance direction, so variance-based dimensionality overstates how complex the solution is.
+\end{itemize}
 \end{enumerate}
 Together, these results describe how a recurrent network replaces a fixed leak with an adaptive, hazard-dependent one, the normative solution \citep{glaze2015normative}. The intermediate stage, in which hazard is represented but not yet used, cannot be seen in behaviour but is clear in state space.
 
@@ -147,6 +152,12 @@ Bayesian observer & +0.38 & −0.34 \\
 \begin{itemize}
 \item At σ = 1, gating (q4 < −0.2 while q1 > 0.05) follows hazard decodability (R² > 0.5), or coincides with it, in all 30 seeds.
 \item At σ = 2, where integrating over samples pays more, hazard-blind carry-over (q1 > 0.1) begins 2–17 epochs \emph{before} inversion. This holds in 10/10 GRU seeds, 8/10 LSTM seeds and all 8 RNN seeds that reach inversion. GRU median: carry-over at epoch 4.75, inversion at 9.5. At this noise level GRUs and LSTMs often begin to gate while hazard R² is still below 0.5.
+\item \textbf{Threshold sensitivity.} We varied all three thresholds over 60 combinations (\texttt{results/stage\_order/RESULTS.md}).
+\begin{itemize}
+\item Two orderings hold across that range: strong gating (q4 ≤ −0.2) comes after hazard-blind carry-over at σ = 1 and 2, and after hazard becomes decodable at σ = 1.
+\item At σ = 2, whether hazard R² passes a threshold before gating depends on the thresholds. Here hazard representation and gating develop together.
+\item Vanilla RNNs at σ = 1 show weak gating (q4 ≈ −0.1) early, together with a still-weak hazard signal.
+\end{itemize}
 \end{itemize}
 The first stage is therefore the best hazard-blind integrator available. It is the last-evidence rule at low noise, and a fixed leak at higher noise and in vanilla RNNs.
 
@@ -286,7 +297,14 @@ Humans and rats adjust their evidence leak to the environment's volatility \cite
 \item \textbf{Diagnostic.} The retention measure is a linear regression on the Bayesian quantities. It summarises behaviour within hazard quartiles but does not identify the network's internal algorithm.
 \item \textbf{Analysis subsets.} Slow-mode and latent-circuit analyses used 5 seeds; latent circuits in a PC basis are biased against low-variance belief directions.
 \item \textbf{Vanilla RNNs at σ = 2.} Only 7 of 10 vanilla RNNs show the patching effect, and their hazard code resists linear steering.
-\item \textbf{Event thresholds.} Stage timings depend on thresholds. The inversion threshold (q4 < −0.2) was set outside the range any hazard-blind integrator can reach. A laxer threshold (−0.1) misclassifies early vanilla RNNs and LSTMs, whose q4 retention sits near −0.1. A systematic sensitivity analysis is still to do.
+\item \textbf{Event thresholds.} Stage timings depend on thresholds. In a sweep over 60 threshold combinations, two orderings held:
+\begin{itemize}
+\item hazard-blind carry-over before strong gating (σ = 1 and 2);
+\item hazard decodability before strong gating (σ = 1).
+``Hazard first'' did not hold at σ = 2, where hazard representation and
+gating develop together. Weak gating (q4 ≈ −0.1) in vanilla RNNs appears
+early, alongside a weak hazard signal.
+\end{itemize}
 \end{itemize}
 \subsection{Conclusion}
 Learning to infer in a volatile world, these networks first find a good answer that ignores volatility. They then quietly build a representation of volatility, and finally hand it control of their memory. Looking only at behaviour or at variance-based dimensionality would miss or misread the middle step. Causal manipulation of the state makes it visible.

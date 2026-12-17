@@ -56,3 +56,49 @@ negative carry-over transient seen in lr 1e-4 vanilla RNNs.
   - RNN: 6/10 runs gate; in all 5 with both events, hazard comes first.
 - **σ = 3.** 2/10 GRU, 2/10 LSTM and 0/10 RNN runs meet the stricter
   criterion.
+
+## Threshold sensitivity
+
+Script: `scripts/threshold_sensitivity.py`. Output:
+`threshold_sensitivity.csv` and `_summary.csv`.
+
+Grid, joint objective, 60 combinations:
+
+- q1 threshold for `t_integrate`: {0.05, 0.10, 0.15};
+- hazard R² threshold: {0.3, 0.4, 0.5, 0.6, 0.7};
+- q4 threshold for `t_gate`: {−0.10, −0.15, −0.20, −0.25}, always together
+  with q1 > 0.05.
+
+### Hazard decodable before gating
+
+- **σ = 1, GRU:** holds for every combination (1.0).
+- **σ = 1, LSTM:** 1.0, except at the laxest gating thresholds combined with
+  the strictest hazard thresholds (≥ 0.8).
+- **σ = 1, vanilla RNN:** 1.0 for q4 ≤ −0.20. With laxer gating thresholds
+  the fraction falls (to 0.0–0.7 at q4 −0.10). This is because RNNs show weak
+  hazard-dependent retention (q4 ≈ −0.1 with q1 > 0.05) early, while full-state
+  hazard R² is still low. Weak gating therefore starts with a weak hazard
+  signal. Strong gating comes only after hazard is well represented.
+- **σ = 2: not robust.** GRU 0.5 and LSTM 0.2 at the default thresholds. The
+  fraction rises to 0.8–1.0 only with a lax hazard threshold (0.3) and a strict
+  gating threshold (−0.25). At σ = 2, gating starts while hazard is only partly
+  decodable (R² 0.3–0.5).
+
+### Integration before gating
+
+This is the hazard-blind integration stage.
+
+- **σ = 2:** robust for q4 ≤ −0.15 and q1 thresholds ≤ 0.10: fraction 0.8–1.0
+  in all architectures. It weakens only when gating is lax (−0.10) and
+  integration strict (q1 > 0.15).
+- **σ = 1:** robust for GRU and RNN at q4 ≤ −0.20 (≥ 0.7–1.0). For LSTMs it
+  depends on the thresholds (0.3–1.0), because at σ = 1 they carry over belief
+  and gate almost at once.
+
+### What survives
+
+- In all architectures at σ = 1 and 2, strong gating (q4 ≤ −0.20) comes
+  after hazard-blind carry-over.
+- At σ = 1, strong gating also comes after hazard becomes decodable.
+- At σ = 2 the hazard representation and gating grow together. "Hazard
+  first" should not be claimed there.

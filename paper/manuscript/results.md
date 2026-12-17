@@ -62,6 +62,15 @@ Bayesian profile in every architecture:
   10/10 GRU seeds, 8/10 LSTM seeds and all 8 RNN seeds that reach inversion.
   GRU median: carry-over at epoch 4.75, inversion at 9.5. At this noise level
   GRUs and LSTMs often begin to gate while hazard R² is still below 0.5.
+- **Threshold sensitivity.** We varied all three thresholds over 60
+  combinations (`results/stage_order/RESULTS.md`).
+  - Two orderings hold across that range: strong gating (q4 ≤ −0.2) comes
+    after hazard-blind carry-over at σ = 1 and 2, and after hazard becomes
+    decodable at σ = 1.
+  - At σ = 2, whether hazard R² passes a threshold before gating depends on
+    the thresholds. Here hazard representation and gating develop together.
+  - Vanilla RNNs at σ = 1 show weak gating (q4 ≈ −0.1) early, together with
+    a still-weak hazard signal.
 
 The first stage is therefore the best hazard-blind integrator available. It
 is the last-evidence rule at low noise, and a fixed leak at higher noise and

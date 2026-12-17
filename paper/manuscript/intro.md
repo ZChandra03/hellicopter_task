@@ -92,11 +92,16 @@ marker we find:
    including vanilla RNNs. In GRUs and LSTMs, imposing a decoded hazard value
    along its encoding axis reproduces the retention of an ideal observer told
    that value.
-7. **Robustness.** The same two stages appear at higher noise, where
-   stage 1 is a longer leaky integration. The details differ between
-   architectures: in the LSTM and RNN the belief ends up in a low-variance
-   direction, so variance-based dimensionality overstates how complex the
-   solution is.
+7. **Robustness.**
+   - **Noise.** The same two stages appear at higher noise, where stage 1 is
+     a longer leaky integration. There, the hazard representation and gating
+     grow together rather than one after the other.
+   - **Training settings.** The order of stages is unchanged by learning
+     rate or network width, and the conclusions survive a sweep over the
+     event thresholds.
+   - **Architectures.** In the LSTM and RNN the belief ends up in a
+     low-variance direction, so variance-based dimensionality overstates how
+     complex the solution is.
 
 Together, these results describe how a recurrent network replaces a fixed
 leak with an adaptive, hazard-dependent one, the normative solution
