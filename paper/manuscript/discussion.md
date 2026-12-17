@@ -54,6 +54,26 @@ The hazard-blind solutions are the easiest good solutions to find.
   volatility is nearly optimal. It is not a general limit on how recurrent
   networks learn this problem.
 
+**Stepping stone or trap?** Is the hazard-blind stage a local optimum that
+delays the gated solution? The pre-training experiment (Fig 11) says it
+depends on which hazard-blind solution the network holds.
+
+- **Integration helps.** Networks pre-trained as integrators in a stable
+  world gate sooner after the switch. All 10 GRUs and all 10 LSTMs are faster
+  than their own baseline runs.
+- **A short heuristic phase is harmless.** Pre-training on the last-evidence
+  rule for 5 epochs, about the length of the ordinary σ = 1 plateau, changes
+  little.
+- **A long heuristic phase can trap.** After 15 epochs of it, LSTMs are
+  delayed by 15 epochs, and vanilla RNNs never leave.
+
+Pre-training on simpler sub-tasks is known to shape the strategies networks
+later adopt (Hocker et al. 2025; Molano-Mazón et al. 2023). We add that the
+content of the simple strategy matters. Integration carries a partial hazard
+signal, a by-product of integrating, that the gated solution can grow from.
+The last-evidence rule carries none, and it becomes harder to leave the longer
+it is reinforced.
+
 ## Relation to theories of abrupt learning
 
 Several recent accounts explain plateaus followed by abrupt transitions.
@@ -124,7 +144,9 @@ LSTM and vanilla RNN at σ = 1. Where they differ:
   of the hazard dependence of retention. The update gate reads the belief, and
   the belief is carried through the candidate, so the reset gate scales and
   signs how much of the old belief enters the new state. In the LSTM the
-  forget and output gates share the job. This fits the finding that gating is
+  forget and output gates share the job. The choice of gate is not fixed by
+  the architecture. Report-only GRUs, trained without a hazard target, route
+  their weaker gating mainly through the update gate. This fits the finding that gating is
   what lets small recurrent networks approximate change-point inference
   (Foucault & Meyniel 2021). Our addition is which gate takes the role, and
   when: its hazard input is learned at promotion. The vanilla RNN has to build
@@ -174,12 +196,11 @@ behaviour and neural activity are tracked across training.
 - **Training regime.** The main sweep uses one optimiser setting and one width.
   A smaller check (3 seeds; learning rate 10⁻³ and 10⁻⁴; 64 and 256 units)
   preserved the order of stages in every run that gated. That check is small,
-  and other optimisers and curricula are untested. Curricula are a natural
-  next test. Pre-training on simpler sub-tasks shapes the strategies networks
-  later adopt (Hocker et al. 2025; Molano-Mazón et al. 2023), and a longer
-  hazard-blind phase could delay or block gating.
-- **Self-supervised runs.** These were done at σ = 1 only. The mechanism
-  analyses cover the supervised joint networks only.
+  and other optimisers are untested. The pre-training experiment used
+  5 seeds, σ = 1 and two pre-tasks only.
+- **Self-supervised runs.** At σ = 2 and 3 the next-sample objective carries
+  almost no learning signal, so those runs speak only weakly to stage order.
+  The mechanism analyses cover supervised networks only.
 - **Diagnostic.** The retention measure is a linear regression on the
   Bayesian quantities. It summarises behaviour within hazard quartiles but
   does not identify the network's internal algorithm.
@@ -204,6 +225,8 @@ answer that ignores volatility. They then quietly build a representation of
 volatility, and finally hand it control of their memory. In gated networks
 that handover is a concrete event: new weight components that read the hazard
 axis, routed through a specific gate. Which piece is learned first depends on
-what the objective rewards. Without labels, volatility comes first. Looking only at
+what the objective rewards. Without labels, volatility comes first. And the
+hazard-blind stage is not simply an obstacle. Starting from an integrator
+speeds gating, while a long-trained last-sample heuristic can block it. Looking only at
 behaviour or at variance-based dimensionality would miss or misread the
 middle step. Causal manipulation of the state makes it visible.

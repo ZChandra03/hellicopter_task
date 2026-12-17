@@ -118,7 +118,10 @@ marker we find:
    objective ignoring hazard is worthless, so they learn hazard first and
    integrate the newest sample last, again after a plateau and an abrupt
    transition.
-9. **Robustness.**
+9. **Stepping stone or trap.** Pre-training networks as hazard-blind
+   integrators speeds up later gating. Long pre-training on copying the last
+   sample delays or blocks it.
+10. **Robustness.**
    - **Noise.** The same two stages appear at higher noise, where stage 1 is
      a longer leaky integration. There, the hazard representation and gating
      grow together rather than one after the other.

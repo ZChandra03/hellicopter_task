@@ -171,7 +171,6 @@ for j, arch in enumerate(a.arch):
                           for _, g in sub.groupby("seed")])
             axes[i, j].plot(grid, np.median(Y, 0), color=col, label=lab)
     axes[0, j].set_title(arch.upper(), fontsize=_style.fs(10))
-    axes[2, j].set_xlabel("epochs after switching to the joint objective")
     for i in (1, 2):
         axes[i, j].axhline(0, color="k", lw=0.5)
     axes[1, j].axhline(0.38, color="k", ls="--", lw=0.8)
@@ -180,6 +179,8 @@ axes[0, 0].set_ylabel("hazard R² (full state)")
 axes[1, 0].set_ylabel("retention, low hazard (q1)")
 axes[2, 0].set_ylabel("retention, high hazard (q4)")
 axes[0, -1].legend(fontsize=_style.fs(7.5), frameon=False, loc="center left", bbox_to_anchor=(1.0, 0.5))
+fig.supxlabel("epochs after switching to the joint objective (medians over 5 seeds; dashed: Bayes)",
+              fontsize=_style.fs(9))
 fig.tight_layout()
 fig.savefig(out / "pretrain_curves.png", dpi=150, bbox_inches="tight")
 for ext in ("png", "pdf"):

@@ -297,6 +297,28 @@ half epoch up to epoch 15, then every epoch.
   cycle at 40 sampled states. We report medians over states of λ1–λ3 and of
   the 90th percentile of |λ| (the bulk).
 
+## Hazard-blind pre-training
+
+- **Pre-training.** Before the joint objective, the report head alone was
+  trained for P = 5 or 15 epochs (240 steps each; same optimiser settings),
+  with one of two targets:
+  - "last evidence": sign(e_K), on all training trials;
+  - "stable world": s_K, on training trials with hazard < 0.2 only.
+- **Switch.** The Adam optimiser was then re-initialised, and the joint
+  objective trained for 30 epochs with the usual checkpoints. Checkpoint 0 is
+  the pre-trained network.
+- **Runs.** Seeds 0–4, with the same initial weights as the baseline runs of
+  those seeds; 3 architectures × 2 tasks × 2 durations at σ = 1.
+- **Measures.** At every half epoch up to 15, then every epoch, we computed:
+  - retention q1–q4;
+  - full-state hazard R² (cross-validated ridge on the Bayesian hazard mean,
+    items 6–19);
+  - the events t_integrate (q1 > 0.1), t_hazard (R² > 0.5) and t_gate
+    (q4 < −0.2 with q1 > 0.05, two consecutive checkpoints).
+- **Statistics.** Differences are paired by seed against the baseline. We
+  report sign counts, because with 5 seeds the smallest possible two-sided
+  Wilcoxon p is 0.0625.
+
 ## Software
 
 PyTorch, on a single GTX 1070 GPU. The code is in `paper/src/helitask` and

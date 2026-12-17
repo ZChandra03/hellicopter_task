@@ -210,6 +210,14 @@ old belief enters the new state and with what sign.
 and the gating is shared between them. Clamping either halves the hazard
 dependence, and holding all gates fixed removes 77%.
 
+**Without hazard supervision the gate changes.** In report-only GRUs, the
+hazard dependence of retention is weaker (q1 − q4 0.23) and is carried mostly
+by the update gate. Clamping z leaves 0.08, clamping r leaves 0.14, and the
+reset gate reads hazard less (cos² 0.35). In these networks, too, the second
+weight component appears before hazard becomes decodable (GRU 3 epochs
+earlier, 9/10 seeds) and long before gating. Which gate implements hazard
+gating therefore depends on the training signal.
+
 In networks trained to report the last sample, the GRU reset gate still
 partly reads hazard (cos² 0.54), but retention stays flat. Reading hazard into
 a gate is not enough without a report target that rewards it.
@@ -338,8 +346,65 @@ Here a hazard-blind solution is worthless. Because hazard is uniform on
 - **Vanilla RNNs** follow the same order more slowly: the newest sample joins
   at epoch 14, and they finish further from Bayes (correlation 0.90).
 
+**Higher noise** (`results/nextev/RESULTS_noise.md`). At σ = 2 and 3 the
+best possible prediction gains only 0.0034 and 0.0003 nats per item over an
+uninformed one (0.037 at σ = 1), and the networks stay further from Bayes:
+correlation 0.89 at σ = 2 and 0.79–0.82 at σ = 3 for GRUs and LSTMs.
+
+- There is again no hazard-blind stage. Hazard-dependent use of older evidence
+  comes first, at σ = 2 before hazard is even linearly decodable (by 1.25–2.75
+  epochs).
+- The newest sample stays under-weighted: 0.39–0.51 of the Bayesian weight at
+  σ = 2.
+- Vanilla RNNs reach a correlation of 0.85 at σ = 2 without a linearly
+  decodable hazard, and mostly fail at σ = 3.
+
 The plateau-then-jump structure therefore survives without labels, but the
 order of the pieces reverses. Volatility is learned first and the newest
 sample last, because under this objective nothing can be gained before
 hazard is known.
+
+## 11. A hazard-blind head start helps; a heuristic head start can trap
+
+Does the hazard-blind stage help or hinder later gating? Before the joint
+objective, we trained networks for 5 or 15 epochs on one of two hazard-blind
+report tasks (Fig 11; `results/pretrain/sigma_1/RESULTS.md`; seeds 0–4, each
+with the same initial weights as its baseline run).
+
+- **Stable world.** Report the true state on trials with hazard below 0.2,
+  where integrating everything is close to optimal. This produces a perfect
+  integrator: retention +0.42–0.49 in the low-hazard quartile and +0.20–0.24
+  in the high-hazard one.
+- **Last evidence.** Report the sign of the last sample. This produces the
+  heuristic: conflict-trial accuracy 0.01–0.04.
+
+Starting from the integrator speeds up gating.
+
+- **GRU.** Gating onset after the switch falls from 10.0 epochs to 6.5
+  (5 epochs of pre-training) and 4.0 (15 epochs); every seed is earlier
+  (10/10).
+- **LSTM.** It falls from 6.5 to 4.0 and 2.5 (10/10 seeds earlier).
+- **Vanilla RNN.** It falls from 11.5 to 6.5 with 5 epochs of pre-training
+  (4/5 seeds earlier); 15 epochs give a mixed result.
+- **How.** The integrator is not kept as it is. Within half an epoch of the
+  switch, its retention collapses in both hazard quartiles. But it starts with
+  hazard partly decodable (R² 0.33–0.43, a by-product of integrating), and the
+  gated solution forms faster from there.
+
+Starting from the heuristic is different.
+
+- **GRU.** It gates slightly earlier (by 2.5–3 epochs).
+- **LSTM.** 15 epochs of pre-training delay gating by 15.5 epochs (5/5
+  seeds).
+- **Vanilla RNN.** After 5 epochs only 3 of 5 gate, all late. After 15
+  epochs none represents hazard or integrates within 30 epochs.
+
+Every network that gates reaches the baseline's final retention. Pre-training
+changes when gating arrives, not what it becomes.
+
+Not all hazard-blind solutions are equal. Integration, the stage-1 solution
+at higher noise and in vanilla RNNs, is a stepping stone to gating. The
+last-evidence rule, stage 1 of GRUs and LSTMs at σ = 1, is harmless for a
+few epochs, about as long as the ordinary plateau. The longer it is trained,
+the harder it becomes to leave.
 

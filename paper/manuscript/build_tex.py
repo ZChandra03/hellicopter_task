@@ -208,7 +208,8 @@ def read(name):
 # ----------------------------------------------------------------- figures
 FIGS = {1: "fig1_task", 2: "fig2_learning_sigma_1", 3: "fig3_stage_order", 4: "fig4_geometry_sigma_1",
         5: "fig5_gating", 6: "fig6_size", 7: "fig7_formation_sigma_1", 8: "fig8_controls_sigma_1",
-        9: "fig9_mechanism_sigma_1", 10: "fig10_selfsupervised_nextpred_sigma_1"}
+        9: "fig9_mechanism_sigma_1", 10: "fig10_selfsupervised_nextpred_sigma_1",
+        11: "fig11_pretrain_sigma_1"}
 fig_md = read("FIGURES.md")
 caps = {}
 for m in re.finditer(r"\*\*Fig (\d+)\. (.+?)\*\*\n(.*?)(?=\n\*\*Fig \d+\.|\n\*\*Supplement)", fig_md, re.S):
