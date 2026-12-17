@@ -37,13 +37,16 @@ def full_states(model, es: EvalSet, batch_size: int = 250) -> np.ndarray:
 
 
 def pca_fit(states: np.ndarray, n_max: int = 20):
-    z = states.reshape(-1, states.shape[-1]).astype(np.float64)
-    mu = z.mean(0)
+    """PCA of states pooled over trials and time. Covariance on the GPU when available."""
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    z = torch.as_tensor(states.reshape(-1, states.shape[-1]), dtype=torch.float32, device=dev)
+    mu = z.mean(0, dtype=torch.float64).float()
     zc = z - mu
-    ev, V = np.linalg.eigh(zc.T @ zc / (len(zc) - 1))
+    C = (zc.T @ zc).double().cpu().numpy() / (len(zc) - 1)
+    ev, V = np.linalg.eigh(C)
     order = np.argsort(ev)[::-1]
     ev, V = np.clip(ev[order], 0, None), V[:, order]
-    return mu, ev, V[:, :n_max]
+    return mu.double().cpu().numpy(), ev, V[:, :n_max]
 
 
 def participation_ratio(ev: np.ndarray) -> float:
@@ -58,11 +61,11 @@ def heldout_recon(states: np.ndarray, ks=(1, 2, 3, 4, 5, 6), seed: int = 0) -> d
     res = {k: [] for k in ks}
     for a, b in ((0, 1), (1, 0)):
         mu, _, V = pca_fit(states[halves[a]], max(ks))
-        zt = states[halves[b]].reshape(-1, states.shape[-1]).astype(np.float64) - mu
-        tot = (zt ** 2).sum()
-        for k in ks:
-            proj = zt @ V[:, :k]
-            res[k].append(1 - ((zt - proj @ V[:, :k].T) ** 2).sum() / tot)
+        zt = states[halves[b]].reshape(-1, states.shape[-1]).astype(np.float32) - mu.astype(np.float32)
+        tot = float((zt.astype(np.float64) ** 2).sum())
+        proj2 = ((zt @ V[:, :max(ks)].astype(np.float32)).astype(np.float64) ** 2).sum(0)
+        for k in ks:  # V orthonormal: residual = |z|^2 - |V_k^T z|^2
+            res[k].append(float(proj2[:k].sum() / tot))
     return {f"recon_k{k}": float(np.mean(v)) for k, v in res.items()}
 
 
