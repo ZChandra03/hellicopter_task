@@ -1,0 +1,16 @@
+{
+  "train": {
+    "n_rnn": 128,
+    "n_input": 2,
+    "n_null": 4,
+    "lr": 0.0003,
+    "batch_size": 25,
+    "epochs": 30,
+    "grad_clip": 1.0,
+    "n_train_csvs": 20,
+    "ckpt_per_epoch": 10,
+    "ckpt_dense_epochs": 15,
+    "ckpt_per_epoch_late": 2,
+    "ckpt_n_log": 30
+  }
+}

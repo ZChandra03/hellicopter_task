@@ -1,0 +1,4 @@
+# training outputs and caches are large / regenerable
+results/runs/
+results/sweep_logs/
+data_cache/

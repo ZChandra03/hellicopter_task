@@ -1,0 +1,24 @@
+{
+  "description": "Main sweep: 3 architectures x 3 noise levels x 10 seeds x 4 objectives, 30 epochs each. Order: sigma_1 first.",
+  "train": {
+    "n_rnn": 128,
+    "n_input": 2,
+    "n_null": 4,
+    "lr": 0.0003,
+    "batch_size": 25,
+    "epochs": 30,
+    "grad_clip": 1.0,
+    "n_train_csvs": 20,
+    "ckpt_per_epoch": 10,
+    "ckpt_dense_epochs": 15,
+    "ckpt_per_epoch_late": 2,
+    "ckpt_n_log": 30
+  },
+  "grid": {
+    "sigma": [1.0, 2.0, 3.0],
+    "seed": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "arch": ["gru", "lstm", "rnn"],
+    "objective": ["joint", "lastev_joint", "report", "hazard"]
+  },
+  "workers": 3
+}
