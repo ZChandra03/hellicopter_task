@@ -25,7 +25,7 @@ OUT = PAPER / "results" / "figures"
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
 ev = [("t_integrate", "#2a7de1", "o", "carry-over begins (q1 > 0.1)"),
       ("t_hazard", "#e08a00", "D", "hazard decodable (R² > 0.5)"),
-      ("t_invert", "#c0392b", "s", "gated inversion (q4 < −0.2)")]
+      ("t_gate", "#c0392b", "s", "gating (q4 < −0.2, q1 > 0.05)")]
 sigmas = sorted(D.sigma.unique())
 archs = ["gru", "lstm", "rnn"]
 fig, axes = plt.subplots(len(sigmas), 3, figsize=(12, 2.6 * len(sigmas)), sharex=True, squeeze=False)
@@ -33,7 +33,7 @@ XMAX = 31
 for r, s in enumerate(sigmas):
     for c, arch in enumerate(archs):
         ax = axes[r, c]
-        g = D[(D.sigma == s) & (D.arch == arch)].sort_values("t_invert", na_position="last").reset_index(drop=True)
+        g = D[(D.sigma == s) & (D.arch == arch)].sort_values("t_gate", na_position="last").reset_index(drop=True)
         for i, row in g.iterrows():
             xs = [row[e] if np.isfinite(row[e]) else np.nan for e, *_ in ev]
             fin = [x for x in xs if np.isfinite(x)]
