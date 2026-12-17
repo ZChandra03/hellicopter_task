@@ -55,12 +55,13 @@ Bayesian profile in every architecture:
 
 **Event times per run (Fig 3).**
 
-- At σ = 1, gated inversion (q4 < −0.2) follows hazard decodability
-  (R² > 0.5) in every seed: 10/10 for GRU and RNN, 9/10 for LSTM.
+- At σ = 1, gating (q4 < −0.2 while q1 > 0.05) follows hazard decodability
+  (R² > 0.5), or coincides with it, in all 30 seeds.
 - At σ = 2, where integrating over samples pays more, hazard-blind carry-over
   (q1 > 0.1) begins 2–17 epochs *before* inversion. This holds in
   10/10 GRU seeds, 8/10 LSTM seeds and all 8 RNN seeds that reach inversion.
-  GRU median: carry-over at epoch 4.75, inversion at 9.5.
+  GRU median: carry-over at epoch 4.75, inversion at 9.5. At this noise level
+  GRUs and LSTMs often begin to gate while hazard R² is still below 0.5.
 
 The first stage is therefore the best hazard-blind integrator available. It
 is the last-evidence rule at low noise, and a fixed leak at higher noise and

@@ -1,0 +1,546 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,amsmath,amssymb,enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{newunicodechar}
+\newunicodechar{°}{\ensuremath{^\circ}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{²}{\ensuremath{^2}}
+\newunicodechar{³}{\ensuremath{^3}}
+\newunicodechar{⁴}{\ensuremath{^4}}
+\newunicodechar{⁻}{\ensuremath{^-}}
+\newunicodechar{·}{\ensuremath{\cdot}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{Δ}{\ensuremath{\Delta}}
+\newunicodechar{Σ}{\ensuremath{\Sigma}}
+\newunicodechar{λ}{\ensuremath{\lambda}}
+\newunicodechar{μ}{\ensuremath{\mu}}
+\newunicodechar{π}{\ensuremath{\pi}}
+\newunicodechar{σ}{\ensuremath{\sigma}}
+\newunicodechar{–}{--}
+\newunicodechar{…}{\ldots{}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\title{From hazard-blind integration to hazard-gated inference:\\how recurrent networks learn change-point inference}
+\author{AUTHOR NAME\\\small AFFILIATION}
+\date{Draft, \today}
+\begin{document}
+\maketitle
+\begin{abstract}
+Inference in a changing world requires tracking both a latent state and how often it changes. We ask how recurrent networks learn to do this.
+
+\textbf{Setup.} We trained vanilla RNNs, GRUs and LSTMs (10 seeds each, three noise levels) on a change-point task with a trial-specific, unknown hazard rate. We tracked their behaviour, state-space geometry and dynamics across dense training checkpoints.
+
+\textbf{Marker.} Overall accuracy cannot separate simple heuristics from Bayesian inference, so we introduce a marker that can: how much of the previous belief the network retains, as a function of the inferred hazard. Any hazard-blind integrator keeps a non-negative share. Only hazard-gated inference inverts the old belief when switches are frequent.
+
+\textbf{Two-stage learning.} 
+
+\textbf{Stage 1.} All architectures first learn the best hazard-blind integrator: the last-evidence rule at low noise, and a fixed leak at higher noise and in vanilla RNNs. This solution is one-dimensional and has no persistent dynamics.
+
+\textbf{Incubation.} During this plateau a hazard signal grows in low-variance directions.
+
+\textbf{Promotion.} At the transition the signal becomes a leading axis with its own slow mode.
+
+\textbf{Gating.} Over the following epochs this axis gains control of the belief update, and retention converges on the Bayesian profile.
+
+\textbf{Causal tests.} Swapping a network's state for one with the same belief but a different hazard sets the sign of retention in every final network at low noise. Imposing a decoded hazard value reproduces the retention of an ideal observer told that value.
+
+\textbf{Controls.} Networks trained to report the last sample while predicting hazard represent hazard and expand their dimensionality, but never gate. Representing volatility is therefore not the same as using it.
+
+\textbf{Conclusion.} These results describe how a network replaces a fixed leak with an adaptive, hazard-dependent one. They also show that variance-based dimensionality can mislead about the computation.
+
+\end{abstract}
+\section{Introduction}
+Inference in a changing environment means two things at once. An observer must track a latent state. It must also learn how volatile that state is, which sets how far the next observation should override the current belief. The normative answer for change-point tasks is well known:
+
+\begin{itemize}
+\item a Bayesian observer weighs each new sample against a prior whose strength depends on the hazard rate, and can infer that rate online \citep{adams2007bocpd,wilson2010hazard,glaze2015normative};
+\item humans and rats adapt how quickly they discount old evidence to the volatility of the environment: humans approximately \citep{glaze2015normative}, rats close to the optimal timescale \citep{piet2018rats}.
+\end{itemize}
+How a generic learning system \emph{arrives} at such a computation is less clear.
+
+Neural networks trained on inference tasks often end up close to the Bayesian answer:
+
+\begin{itemize}
+\item generic networks trained with error-based feedback approach near-optimal probabilistic inference across psychophysical tasks \citep{orhan2017efficient};
+\item RNNs trained on a hierarchical inference task behave close to a Bayesian observer and use a low-dimensional belief subspace \citep{schaeffer2020reverse}.
+\end{itemize}
+Their solutions can be reverse-engineered as low-dimensional dynamical systems:
+
+\begin{itemize}
+\item line and point attractors and slow manifolds \citep{sussillo2013opening,mante2013context};
+\item low-rank connectivity \citep{mastrogiuseppe2018linking,dubreuil2022role};
+\item latent-circuit models \citep{langdon2025latent}.
+\end{itemize}
+Separately, work on learning dynamics shows that networks often learn in stages, with long plateaus separated by abrupt transitions \citep{saxe2014exact,saxe2019semantic}. Few studies connect the two: how does the low-dimensional structure behind a near-optimal solution form during training, and what does the network compute along the way?
+
+We study this question in a change-point task with an unknown, trial-specific hazard rate.
+
+\begin{itemize}
+\item \textbf{Task.} Networks see 20 noisy samples of a binary latent state that switches with hazard h. They report the final state and whether h is high.
+\item \textbf{The two strategies differ only on some trials.} A simple ``last-evidence'' heuristic, which reports the sign of the final sample, is nearly as accurate as the Bayesian observer overall: 0.84 vs 0.87 at σ = 1. The two disagree on a well-defined subset of \emph{conflict} trials, where the Bayesian answer goes against the last sample.
+\item \textbf{Accuracy alone therefore cannot show which computation a network uses.} We need a marker that separates the strategies on the trials where they differ.
+\end{itemize}
+We train vanilla RNNs, GRUs and LSTMs (10 seeds each) at three noise levels and under four objectives, and save checkpoints densely. A key methods point first. A network's report can be regressed on the Bayesian prior, but the weight it gets cannot separate hazard-based inference from plain leaky integration. We therefore measure how much of the previous belief the network keeps, within each quartile of the Bayesian hazard estimate. A hazard-blind integrator keeps a non-negative fraction at every hazard level. Only hazard-gated inference \emph{inverts} the old belief when hazard is high. With this marker we find:
+
+\begin{enumerate}
+\item \textbf{Stage 1: hazard-blind integration.} All three architectures first settle on the best hazard-blind integrator available to them.
+\begin{itemize}
+\item At low noise in GRUs and LSTMs this is the last-evidence heuristic: a one-dimensional line in state space, reproduced by a one-unit circuit.
+\item At higher noise, and in vanilla RNNs, it is a leaky integrator with a fixed leak.
+\item Either way, nothing persists from one item to the next beyond that fixed leak.
+\end{itemize}
+\item \textbf{Incubation.} During this plateau a hazard signal grows in low-variance directions of the state space.
+\item \textbf{Promotion.} At the behavioural transition the hazard signal abruptly becomes a leading axis, and the network gains a single slow mode aligned with it: a memory of the trial's volatility. This is the ``dimensionality expansion'' seen in participation ratio and held-out reconstruction.
+\item \textbf{Gating.} Only afterwards, over several epochs, does the hazard axis come to control the belief update: the old belief is kept at low hazard and inverted at high hazard. In state space the belief fans out from the hazard axis, and the fan flips above h = 0.5. Quartile by quartile, the network's retention matches the Bayesian observer's.
+\item \textbf{What gating needs.} It requires both a hazard representation and a report target that rewards using it. Networks trained to report the last sample learn hazard, its slow mode and the dimension expansion, but they never gate.
+\item \textbf{Causality.} The hazard signal in the state is the gate. We swap a network's state for one with the same belief but a different hazard; the swap sets the sign of retention in all 30 final networks at σ = 1, including vanilla RNNs. In GRUs and LSTMs, imposing a decoded hazard value along its encoding axis reproduces the retention of an ideal observer told that value.
+\item \textbf{Robustness.} The same two stages appear at higher noise, where stage 1 is a longer leaky integration. The details differ between architectures: in the LSTM and RNN the belief ends up in a low-variance direction, so variance-based dimensionality overstates how complex the solution is.
+\end{enumerate}
+Together, these results describe how a recurrent network replaces a fixed leak with an adaptive, hazard-dependent one, the normative solution \citep{glaze2015normative}. The intermediate stage, in which hazard is represented but not yet used, cannot be seen in behaviour but is clear in state space.
+
+
+\section{Results}
+Numbers are medians over 10 seeds at σ = 1 for the joint objective unless stated otherwise. Paired Wilcoxon tests; p = 0.002 means all 10 seeds agree. Sources: \texttt{results/*/sigma\_k/RESULTS.md}.
+
+\subsection{A behavioural marker that separates hazard-blind from hazard-gated updating}
+The last-evidence rule is almost as accurate as the Bayesian observer: 0.831 vs 0.863 report accuracy at σ = 1, 0.693 vs 0.693 at σ = 2 and 0.613 vs 0.624 at σ = 3 (Fig 1B). The best fixed-leak integrator is only slightly better than last evidence (leak 0.10–0.20).
+
+Accuracy therefore says little about which computation a network uses. We instead regress the network's final report logit on two terms: the log-likelihood ratio of the last sample, and the Bayesian belief before it, $L_{K-1}$. We do this separately in each quartile of the Bayesian hazard estimate (Fig 1C). The ratio of the two weights, b/a, is the \emph{retention} of the previous belief.
+
+\begin{itemize}
+\item \textbf{Bayesian observer.} Retention falls from +0.38 at low hazard to −0.34 at high hazard. When switches are frequent, the old belief predicts that the state has flipped.
+\item \textbf{Hazard-blind integrators.} A fixed leak keeps a non-negative share of the old belief in every quartile. Leak 0.4 gives +0.24 in the highest quartile, and leak 0.6 gives +0.32.
+\item \textbf{Last-evidence rule.} Retention is 0 everywhere.
+\end{itemize}
+Negative retention in the top hazard quartile is therefore a signature of hazard-gated inference that no hazard-blind strategy can produce. A simpler ``prior weight'', which regresses the report on the Bayesian prior over all trials, cannot make this distinction: a leaky integrator with leak 0.6 already scores 0.73.
+
+\subsection{Networks first learn a hazard-blind integrator, then hazard-gated inference}
+Learning curves for all three architectures show a long plateau, followed by a transition in hazard behaviour (Fig 2).
+
+\textbf{During the plateau,} retention does not depend on hazard.
+
+\begin{itemize}
+\item GRU and LSTM at σ = 1: retention ≈ 0 in every quartile. These networks report the last sample.
+\item Vanilla RNN at σ = 1: q1 retention +0.04 at stage 1, a weak leaky carry-over.
+\end{itemize}
+\textbf{After the transition,} retention becomes hazard-dependent and approaches the Bayesian profile in every architecture:
+
+\begin{center}\small\begin{tabular}{lcc}\toprule
+final retention & q1 & q4 \\\midrule
+GRU & +0.29 & −0.34 \\
+LSTM & +0.29 & −0.34 \\
+RNN & +0.27 & −0.31 \\
+Bayesian observer & +0.38 & −0.34 \\
+\bottomrule\end{tabular}\end{center}
+\textbf{Event times per run (Fig 3).}
+
+\begin{itemize}
+\item At σ = 1, gating (q4 < −0.2 while q1 > 0.05) follows hazard decodability (R² > 0.5), or coincides with it, in all 30 seeds.
+\item At σ = 2, where integrating over samples pays more, hazard-blind carry-over (q1 > 0.1) begins 2–17 epochs \emph{before} inversion. This holds in 10/10 GRU seeds, 8/10 LSTM seeds and all 8 RNN seeds that reach inversion. GRU median: carry-over at epoch 4.75, inversion at 9.5. At this noise level GRUs and LSTMs often begin to gate while hazard R² is still below 0.5.
+\end{itemize}
+The first stage is therefore the best hazard-blind integrator available. It is the last-evidence rule at low noise, and a fixed leak at higher noise and in vanilla RNNs.
+
+\subsection{Geometry: a line, then a hazard arc that gates a belief fan}
+\textbf{Stage 1 is close to one-dimensional} (Fig 4).
+
+\begin{itemize}
+\item Two PCs explain 0.99 (GRU), 0.94 (LSTM) and 0.97 (RNN) of held-out state variance.
+\item Belief is decodable from the leading PCs; hazard is absent from them (top-2 R² ≈ 0).
+\item Confining the GRU to its first PC preserves its report in 10/10 seeds.
+\item A one-unit latent circuit reproduces 99.5\% of GRU report decisions.
+\item No direction persists across items: the largest eigenvalue of the evidence-cycle Jacobian is 0.6–0.8.
+\end{itemize}
+\textbf{Stage 2 adds a hazard axis.}
+
+\begin{center}\small\begin{tabular}{lccc}\toprule
+final networks & GRU & LSTM & RNN \\\midrule
+hazard R², top-2 PCs & 0.94 & 0.89 & 0.81 \\
+participation ratio, stage 1 → final & 2.0 → 4.1 & 1.6 → 3.4 & 5.2 → 7.4 \\
+\bottomrule\end{tabular}\end{center}
+\begin{itemize}
+\item Final states lie on a curved hazard arc. Belief fans out from it: its two branches separate widely at low hazard and collapse and cross at high hazard.
+\item Each network gains exactly one eigenvalue of modulus ≈ 1. Its eigenvector aligns with the hazard decoder rather than the belief decoder (GRU |cos| 0.47 vs 0.16), i.e. it is a memory of the trial's volatility.
+\item The GRU report needs 3–4 latent units. In LSTMs and RNNs, belief moves to a low-variance direction, so circuits built from the top PCs need about 6 units. Variance-ranked dimension therefore overstates the size of these solutions.
+\end{itemize}
+\subsection{How the gated solution forms: incubation, promotion, gating}
+Aligning every run to its hazard transition reveals three phases (Fig 7).
+
+\begin{enumerate}
+\item \textbf{Incubation.} During the plateau, hazard becomes increasingly decodable from the full state while staying out of the leading PCs. In the GRU, R² rises from 0.18 to 0.29 to 0.43 at 4, 2 and 1 epochs before the transition. Untrained networks give ≈ 0.
+\item \textbf{Promotion.} Within about one epoch, hazard enters the top-2 PCs (GRU: 0.00 → 0.44 → 0.71). At the same time, about half of the variance leaves the stage-1 plane, the participation ratio jumps, the hazard head starts to work, and the hazard slow mode reaches |λ| ≈ 1.
+\item \textbf{Gating.} Over the next 2–8 epochs, the leading subspace rotates toward its final orientation: 30° → 8° from the final subspace, and CKA 0.70 → 0.97. Retention becomes hazard-dependent: the GRU gating index rises 0.07 → 0.36 → 0.57.
+\end{enumerate}
+\subsection{The hazard axis is causally the gate}
+\textbf{State patching (Fig 5D).} Just before the last sample, we replace a network's state with that of a donor trial. The donor carries the same Bayesian belief (median |ΔL| = 0.12) but comes from the lowest or highest hazard quartile.
+
+\begin{itemize}
+\item In all 30 final networks at σ = 1, the donor's hazard sets the sign of retention: low-hazard donors give +0.31 to +0.32, high-hazard donors −0.31 to −0.33. A Bayesian observer given the donor's hazard posterior gives +0.41 and −0.34.
+\item The same swap has no effect in stage-1 GRUs (≤ 0.01), only a small one in stage-1 LSTMs and RNNs (≤ 0.1), and none in \texttt{lastev\_joint} networks.
+\item The effect persists at σ = 2 (GRU and LSTM ±0.33; RNN about ±0.19) and at σ = 3 (about ±0.15). At σ = 3 the hazard head never learns.
+\end{itemize}
+\textbf{Imposing a hazard value (Fig 5E).} In GRUs and LSTMs we overwrite the decoded hazard with a fixed value h* at every step, by moving the state along the hazard encoding axis. Retention then tracks the value an ideal observer would show if told h*:
+
+\begin{center}\small\begin{tabular}{lccccc}\toprule
+h* & 0.2 & 0.35 & 0.5 & 0.65 & 0.8 \\\midrule
+GRU & +0.24 & +0.13 & +0.02 & −0.12 & −0.27 \\
+ideal observer told h* & +0.28 & +0.13 & 0.00 & −0.13 & −0.27 \\
+\bottomrule\end{tabular}\end{center}
+\textbf{Clamping the hazard subspace} to its mean removes the gating (GRU q1/q4 0.29/−0.34 → −0.04/−0.12). The network reverts to last-evidence-like accuracy: 0.83, against 0.831 for the last-evidence rule.
+
+In vanilla RNNs, linear steering has no effect. Their hazard code is not captured by linear encoding axes, but state patching shows that the gate is in the state.
+
+\subsection{A hazard representation is necessary but not sufficient}
+\textbf{\texttt{lastev\_joint} networks} are trained to report the last sample and to predict hazard.
+
+\begin{itemize}
+\item They learn hazard (full-state R² 0.95), develop the hazard slow mode and expand their state space (GRU participation ratio 2.4 → 5.1).
+\item They never gate: q4 retention −0.02, and patching has no effect.
+\end{itemize}
+\textbf{Report-only training.}
+
+\begin{itemize}
+\item GRUs and LSTMs reach partial gating without hazard supervision (q4 −0.25 and −0.30) together with an emergent hazard representation.
+\item The vanilla RNN reaches q4 −0.11 with almost no hazard representation (R² 0.28) (Fig 8).
+\end{itemize}
+\textbf{Hazard-only training.} The vanilla RNN does not learn hazard on its own (0/10 seeds), but does when trained jointly (10/10). Here, the report objective scaffolds the hazard representation.
+
+\subsection{Robustness across noise}
+The two stages hold across noise levels, and the hazard-blind stage changes as predicted (Fig 3; \texttt{results/stage\_order/RESULTS.md}).
+
+\begin{itemize}
+\item \textbf{σ = 2.} Hazard-blind carry-over (q1 > 0.1) comes 2–17 epochs before gated inversion in every architecture: GRU at epochs 4.75 → 9.5 (10/10 seeds), LSTM 4.25 → 6.75 (8/10), RNN 3.25 → 21 (8/8 that invert). Final GRU and LSTM q1/q4 are +0.30/−0.33 and +0.29/−0.33. The vanilla RNN gates only partly (+0.18/−0.16), and only 5/10 RNNs reach hazard R² > 0.5.
+\item \textbf{σ = 3.} Hazard prediction is close to impossible: Bayes reaches 0.55 and the networks stay at chance. Final full-state hazard R² is 0.31 (GRU), 0.26 (LSTM) and 0.04 (RNN), with none of it in the top-2 PCs. Still, networks integrate from about epoch 13, and their final high-hazard retention is negative: −0.16 for GRU and LSTM, −0.11 for RNN. State patching flips the sign of retention, more strongly than the Bayesian reference (GRU −0.17 vs −0.09 for high-hazard donors). A weak hazard trace outside the leading dimensions is therefore enough to gate.
+\end{itemize}
+\subsection{Robustness to learning rate and width}
+Three seeds per architecture were trained at σ = 1 with each of four changes (Methods): learning rate 10⁻³ or 10⁻⁴, and 64 or 256 units. The sequence is unchanged (\texttt{results/robust/RESULTS.md}).
+
+\begin{itemize}
+\item \textbf{Order.} In all 39 runs that gate, hazard becomes decodable before or at gating.
+\item \textbf{Stage 1.} It is hazard-blind in every variant: GRU and LSTM retention is ≈ 0 in every quartile.
+\item \textbf{Final networks.} They reach Bayes-like retention profiles (final q4 −0.29 to −0.39).
+\item \textbf{Timing differs.} Vanilla RNNs are the most sensitive: only 1 of 3 gates within 30 epochs at learning rate 10⁻³. They also show a brief uniform negative carry-over early at 10⁻⁴. We exclude it with a stricter gating criterion: q4 < −0.2 and q1 > 0.05. At σ = 1 this criterion gives the same event times as the original one.
+\end{itemize}
+
+\section{Discussion}
+\subsection{Summary}
+Recurrent networks trained on a change-point task with an unknown hazard rate reach a near-Bayesian solution by a consistent route.
+
+\begin{enumerate}
+\item They first adopt the best \emph{hazard-blind} integrator. At low noise this is the last-evidence rule; at higher noise, and in vanilla RNNs, it is a fixed leak.
+\item During this plateau a hazard signal accumulates in low-variance directions (incubation).
+\item The signal then becomes a leading axis with its own persistent mode (promotion).
+\item Only after that does it control how much of the old belief is kept (gating).
+\end{enumerate}
+The marker that separates the stages is the sign of retention at high hazard. A hazard-blind integrator can never produce negative retention; a Bayesian observer inverts its belief when switches are frequent. All three architectures reach this inversion at σ = 1 and 2. State patching shows that the hazard information in the state causes it.
+
+\subsection{Why a hazard-blind stage first?}
+The hazard-blind solutions are the easiest good solutions to find.
+
+\begin{itemize}
+\item \textbf{Accuracy.} The last-evidence rule is within 3 points of Bayes at σ = 1 and equal to it at σ = 2.
+\item \textbf{Size.} It needs one dimension and no persistent mode, and gradient descent finds such a direction quickly.
+\item \textbf{Difficulty of the alternative.} Gating needs two things at once: a hazard estimate that persists across items, and a multiplicative interaction between that estimate and the belief update. Neither helps on its own until the other exists. This explains a plateau followed by an abrupt transition, as in staged learning in deep linear and nonlinear networks \citep{saxe2014exact,saxe2019semantic}.
+\item \textbf{Incubation is consistent with this.} The hazard signal grows below the variance threshold before it is used. It may begin as a by-product of integrating evidence: switch counts correlate with hazard. The hazard-only networks that plateau suggest switch counting alone is not the whole story (correlation 0.37).
+\end{itemize}
+\subsection{What the hazard objective does and does not buy}
+The two control objectives separate \emph{representing} hazard from \emph{using} it.
+
+\begin{itemize}
+\item \textbf{\texttt{lastev\_joint} networks} learn hazard as well as joint networks and gain the same slow mode and dimensional expansion, but never gate. Expanded dimensionality and a decodable hazard are therefore not evidence of Bayesian computation.
+\item \textbf{Report-only GRUs and LSTMs} reach partial gating without being told about hazard. So the report objective by itself drives the network toward hazard-dependent updating. Hazard supervision speeds this up and completes it, and in vanilla RNNs it is needed for a usable hazard representation (hazard-only RNNs never learn it).
+\end{itemize}
+\subsection{Architectures}
+Gated architectures do not reach a qualitatively different solution: final retention profiles and patching effects are nearly identical across GRU, LSTM and vanilla RNN at σ = 1. Where they differ:
+
+\begin{itemize}
+\item \textbf{Speed and stage 1.} Gated architectures get there faster. Their stage 1 is the last-evidence rule, whereas vanilla RNNs show weak leaky carry-over from the start.
+\item \textbf{Geometry.} In LSTMs and RNNs belief sits in a low-variance direction, so methods that rank dimensions by variance (participation ratio, top-k PCs, circuit fits in a PC basis) overstate the size of their solutions. Functional measures, such as confined rollouts and patching, are the better guide.
+\item \textbf{Steering.} In vanilla RNNs the hazard code cannot be steered along a linear axis, yet patching whole states transfers it. The code is probably nonlinear, for example spread along a curved manifold, and needs nonlinear tools to characterise.
+\end{itemize}
+\subsection{Noise}
+Higher noise makes integration more valuable and hazard harder to infer.
+
+\begin{itemize}
+\item \textbf{σ = 2.} The hazard-blind stage becomes a distinct leaky-integration period lasting several epochs.
+\item \textbf{σ = 3.} Hazard is barely decodable and the hazard head is at chance. Even so, networks still show weak negative retention at high hazard, and patching high-hazard states pushes retention further below zero than the Bayesian reference does.
+\end{itemize}
+This last result suggests the networks do not compute a full hazard posterior. They seem to use a cheaper proxy that tracks recent switch evidence, and it over-gates when evidence is weak. Testing this proxy directly is future work.
+
+\subsection{Relation to work on biological change-point inference}
+Humans and rats adjust their evidence leak to the environment's volatility \citep{glaze2015normative,piet2018rats}. Our networks show one way such adaptive leak could be learned: a fixed leak first, then an internal estimate of volatility that later gains control over the leak. This predicts that learners trained on volatile environments would show fixed-leak behaviour before hazard-dependent behaviour. A volatility signal might also be decodable from neural activity before it affects behaviour. Both predictions could be tested in animals trained on volatile environments while their behaviour and neural activity are tracked across training.
+
+\subsection{Limitations}
+\begin{itemize}
+\item \textbf{Simple task.} One task with binary states and 20 items per trial. Whether the same stages appear with continuous states or longer horizons is open.
+\item \textbf{Training regime.} The main sweep uses one optimiser setting and one width. A smaller check (3 seeds; learning rate 10⁻³ and 10⁻⁴; 64 and 256 units) preserved the order of stages in every run that gated. That check is small, and other optimisers and curricula are untested.
+\item \textbf{Diagnostic.} The retention measure is a linear regression on the Bayesian quantities. It summarises behaviour within hazard quartiles but does not identify the network's internal algorithm.
+\item \textbf{Analysis subsets.} Slow-mode and latent-circuit analyses used 5 seeds; latent circuits in a PC basis are biased against low-variance belief directions.
+\item \textbf{Vanilla RNNs at σ = 2.} Only 7 of 10 vanilla RNNs show the patching effect, and their hazard code resists linear steering.
+\item \textbf{Event thresholds.} Stage timings depend on thresholds. The inversion threshold (q4 < −0.2) was set outside the range any hazard-blind integrator can reach. A laxer threshold (−0.1) misclassifies early vanilla RNNs and LSTMs, whose q4 retention sits near −0.1. A systematic sensitivity analysis is still to do.
+\end{itemize}
+\subsection{Conclusion}
+Learning to infer in a volatile world, these networks first find a good answer that ignores volatility. They then quietly build a representation of volatility, and finally hand it control of their memory. Looking only at behaviour or at variance-based dimensionality would miss or misread the middle step. Causal manipulation of the state makes it visible.
+
+
+\section{Methods}
+\subsection{Task}
+Each trial is a sequence of K = 20 evidence samples $e_{1}$..$e_{K}$ generated by a latent binary state $s_{k}$ ∈ {−1, +1}.
+
+\begin{itemize}
+\item \textbf{Hazard.} A trial-specific hazard rate h is drawn uniformly from [0, 1].
+\item \textbf{State switches.} Before each sample after the first, the state switches with probability h. The initial state is equiprobable.
+\item \textbf{Evidence.} Each sample is drawn from a normal distribution with mean μ·$s_{k}$ (μ = 1) and standard deviation σ, truncated to [−5, 5].
+\item \textbf{Noise levels.} σ ∈ {1, 2, 3} are trained and analysed separately.
+\item \textbf{Targets.} After the last sample the network reports two things:
+\begin{itemize}
+\item \textbf{Report:} the current state $s_{K}$.
+\item \textbf{Predict:} whether the hazard is high (h ≥ 0.5).
+\end{itemize}
+\end{itemize}
+The trials come from the pre-generated variant files used in earlier work. Each noise level has a training set (6,000 trials), a validation set (1,500) and a test set (6,000). All analyses in this draft use the validation set.
+
+\subsubsection{Input encoding}
+Each sample is presented as a two-dimensional input [$e_{k}$, 1] for one timestep. Each sample is followed by n\_null = 4 empty timesteps of [0, 0], so a trial lasts 96 timesteps.
+
+\subsection{Reference observers}
+\subsubsection{Bayesian observer}
+The ideal observer jointly filters the latent state and the hazard. It uses a flat prior over a discrete hazard grid h ∈ {0, 0.05, …, 0.95} and a Gaussian likelihood with the true σ. The truncation at ±5 cancels between the two states.
+
+After sample k the observer's log-odds for the state is
+
+$L_{k}$ = log P($s_{k}$ = +1 | $e_{1}$..k) / P($s_{k}$ = −1 | $e_{1}$..k),
+
+which splits exactly into two terms:
+
+$L_{k}$ = $λ_{k}$ + $π_{k}$,
+
+\begin{itemize}
+\item $λ_{k}$ = 2μe\_k/σ² is the log-likelihood ratio of the newest sample.
+\item $π_{k}$ is the predictive log-odds carried over from $L_{k-1}$, after the hazard-dependent transition.
+\end{itemize}
+The observer's decisions:
+
+\begin{itemize}
+\item \textbf{Report:} sign($L_{K}$).
+\item \textbf{Predict:} E[h | e] > 0.5.
+\end{itemize}
+\subsubsection{Last-evidence heuristic}
+\begin{itemize}
+\item \textbf{Report:} sign($e_{K}$).
+\item \textbf{Predict:} no counterpart.
+\end{itemize}
+\subsubsection{Diagnostic trials}
+On \emph{conflict trials} the Bayesian and last-evidence reports disagree. These are 254 of the 1,500 validation trials at σ = 1. There the Bayesian observer is correct on 33\% of trials, by construction below chance.
+
+\subsection{Networks and training}
+\begin{itemize}
+\item \textbf{Networks.} Single-layer recurrent networks with 128 units: vanilla (tanh) RNN, GRU or LSTM, in their PyTorch implementations.
+\item \textbf{Readouts.} Two linear, bias-free readouts of the hidden state h:
+\begin{itemize}
+\item a report logit, read at every timestep and trained at the last one;
+\item a hazard logit, read at the last timestep.
+\end{itemize}
+\item \textbf{Loss.} Binary cross-entropy, averaged over the heads that the objective trains.
+\end{itemize}
+\begin{center}\small\begin{tabular}{lcc}\toprule
+objective & report target & hazard target \\\midrule
+joint & $s_{K}$ & 1[h ≥ 0.5] \\
+report & $s_{K}$ & (not trained) \\
+hazard & (not trained) & 1[h ≥ 0.5] \\
+lastev\_joint (control) & sign($e_{K}$) & 1[h ≥ 0.5] \\
+\bottomrule\end{tabular}\end{center}
+\begin{itemize}
+\item \textbf{Optimisation.} Adam (learning rate 3·10⁻⁴), batch size 25, gradient norm clipped at 1.0, 30 epochs of 240 steps.
+\item \textbf{Runs.} 10 seeds per architecture × objective × σ.
+\item \textbf{Checkpoints.} 208 per run: logarithmically spaced over the first epoch, 10 per epoch up to epoch 15, then 2 per epoch.
+\end{itemize}
+\subsection{Behavioural measures (per checkpoint)}
+\begin{itemize}
+\item \textbf{Accuracy:}
+\begin{itemize}
+\item report and predict accuracy;
+\item report accuracy on conflict trials;
+\item agreement with the Bayesian and with the last-evidence report.
+\end{itemize}
+\item \textbf{Prior weight.} Fit the network's final report logit z (least squares, validation trials) as
+\begin{center}z ≈ a·$λ_{K}$ + b·$π_{K}$.\end{center}
+The prior weight is b/a. It is 0 for the last-evidence heuristic and 1 for
+the Bayesian observer. A fixed-leak integrator also gives intermediate
+values, so the prior weight cannot identify hazard use. Hazard use is
+identified by the quartile retention (below).
+\end{itemize}
+\subsection{Transition timing}
+Each metric's learning curve is smoothed. Time points t20, t50 and t80 are the first epochs at which the curve passes 20\%, 50\% and 80\% of the way from its pre-transition minimum to its late plateau. A logistic fit gives the same ordering.
+
+Lead/lag between metrics compares t50 values from the same run, paired across seeds:
+
+\begin{itemize}
+\item median difference with a bootstrap 95\% CI;
+\item Wilcoxon signed-rank test;
+\item number of seeds in which one metric leads.
+\end{itemize}
+Head-specific metrics are only used for runs that train that head.
+
+\subsection{State-space measures}
+At 39 checkpoints per run (every half epoch up to epoch 15, then every 2 epochs), we take the full dynamical state at every timestep of every validation trial: h for the RNN and GRU, [h, c] for the LSTM.
+
+\begin{itemize}
+\item \textbf{Dimensionality.}
+\begin{itemize}
+\item PCA over all trials and timesteps.
+\item Participation ratio (Σλ)²/Σλ².
+\item Held-out reconstruction: fraction of variance of held-out trials explained by the top-k PCs fitted on the other trials.
+\end{itemize}
+\item \textbf{Decoding.} Cross-validated ridge regression from the top-k PCs, or from the full state, at the final timestep. Targets:
+\begin{itemize}
+\item Bayesian log-odds $L_{K}$;
+\item carried-over prior $π_{K}$;
+\item posterior hazard mean E[h | e];
+\item the last sample $e_{K}$.
+\end{itemize}
+\item \textbf{Functional dimension.} After every update the network's state is projected onto its top-k PCs and the network is run on. The functional dimension is the smallest k at which the confined network keeps ≥ 95\% of its unconstrained output decisions.
+\item \textbf{Hazard gating.} Trials are split into quartiles of the Bayesian hazard estimate after sample K−1. Within each quartile, fit the network's final report logit as a·$λ_{K}$ + b·$L_{K-1}$.
+\begin{itemize}
+\item The retention b/a measures how much of the previous belief survives the last update.
+\item The Bayesian observer's retention falls from +0.38 to −0.34 across quartiles: above h = 0.5 it expects a switch and inverts the old belief.
+\item The gating index is the q1 retention minus the q4 retention.
+\item A hazard-blind leaky integrator has positive retention in every quartile.
+\end{itemize}
+\item \textbf{Subspace change.}
+\begin{itemize}
+\item Principal angles between the top-3 PC subspaces of a checkpoint and of the final network.
+\item Linear CKA \citep{kornblith2019similarity} to the final network's states.
+\item Fraction of variance outside the top-2 plane of the epoch-3 network.
+\end{itemize}
+\item \textbf{Stages.}
+\begin{itemize}
+\item Heuristic stage: the checkpoint 1 epoch before the run's t20 of hazard accuracy (for report-only runs, of the prior weight), and not before epoch 1.
+\item Bayesian stage: the final checkpoint.
+\item Comparisons between stages are paired across seeds (Wilcoxon).
+\end{itemize}
+\end{itemize}
+\subsection{Stage order}
+For each run, three event times are defined on the 39 state-space checkpoints. Each is the first checkpoint at which the condition holds at that checkpoint and the next one.
+
+\begin{itemize}
+\item \textbf{t\_integrate:} q1 retention > 0.1, i.e. some belief is carried over.
+\item \textbf{t\_hazard:} hazard R² from the full state > 0.5.
+\item \textbf{t\_invert:} q4 retention < −0.2. This is outside the range of any hazard-blind integrator (largest q4 for fixed leaks: +0.24 to +0.32), and below the about −0.1 seen in some early vanilla RNNs and LSTMs.
+\end{itemize}
+The order of events is tested across seeds with paired Wilcoxon tests on the differences, using runs that reach both events.
+
+\subsection{Causal tests}
+Interventions use 2,000 training trials and 60,000 sampled states.
+
+\begin{itemize}
+\item \textbf{Encoding axes.} Centred states are regressed on centred targets by least squares. The rows of the coefficient matrix span the subspace in which each target is written.
+\begin{itemize}
+\item Hazard targets: E[h], E[h]², SD[h].
+\item Belief targets: L, |L|, p − 0.5.
+\end{itemize}
+\item \textbf{Clamping.} After every update, the component of the state in a subspace is replaced by its time-specific mean.
+\item \textbf{Control subspaces} for clamping:
+\begin{itemize}
+\item three random 3-D subspaces within the top 10 PCs;
+\item three random 3-D subspaces orthogonal to both the hazard and belief subspaces.
+\end{itemize}
+\item \textbf{Imposing hazard.} After every update the state is moved along the univariate hazard encoding axis until a ridge hazard decoder reads h*. We use h* ∈ {0.2, 0.35, 0.5, 0.65, 0.8}. The reference is a Bayesian observer given the fixed hazard h*.
+\item \textbf{State patching} (an interchange intervention; \citealp{geiger2021causal}).
+\begin{enumerate}
+\item The state just before the last sample (timestep T − 2) of each recipient trial is replaced by the state of a donor trial with matched Bayesian belief $L_{K-1}$ (tolerance 0.25; median |ΔL| 0.12). Donors come from the lowest or the highest quartile of Bayesian hazard, or the trial itself as a control.
+\item The network then processes the last sample.
+\item Retention is computed over all recipients (one bin).
+\item The reference is the Bayesian update of the recipient's belief with the donor's hazard posterior.
+\end{enumerate}
+\end{itemize}
+\subsection{Training-regime robustness}
+Three seeds per architecture (joint objective, σ = 1) were trained with each of four changes to the base setting:
+
+\begin{itemize}
+\item learning rate 10⁻³ (30 epochs);
+\item learning rate 10⁻⁴ (60 epochs);
+\item 64 hidden units;
+\item 256 hidden units.
+\end{itemize}
+They were analysed with the same pipeline. For the learning-rate variants, event times are also given in epochs scaled by lr/3·10⁻⁴.
+
+\subsection{Latent circuits}
+For a teacher network at a given stage, a k-unit GRU is fitted:
+
+\begin{itemize}
+\item Its input is the same as the teacher's.
+\item A learned linear map takes the GRU's hidden state to the teacher's top-k PC coordinates. The fit minimises the error on those coordinates at all timesteps on the training trials: Adam, 4,000 steps, cosine learning-rate schedule.
+\item The circuit's final latent state is mapped back into the teacher's state space and passed through the teacher's own readouts.
+\item Fidelity is the validation-set sign agreement with the teacher's report and hazard outputs.
+\end{itemize}
+\subsection{Slow modes}
+At 200 states sampled right after samples 6–19, we linearise two maps:
+
+\begin{itemize}
+\item the null-input map, s → F(s, [0, 0]);
+\item one zero-evidence cycle: four null updates followed by an update with input [0, 1].
+\end{itemize}
+For each map we report:
+
+\begin{itemize}
+\item the leading eigenvalue moduli;
+\item the |cosine| between the leading right eigenvectors and the report readout, and between them and ridge decoders of hazard and belief.
+\end{itemize}
+\subsection{Software}
+PyTorch, on a single GTX 1070 GPU. The code is in \texttt{paper/src/helitask} and \texttt{paper/scripts}. \texttt{scripts/selftest.py} checks the observer against reference tables and the step-wise model updates against cuDNN.
+
+
+\clearpage
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/fig1_task.pdf}
+\caption{\textbf{Task, reference strategies and the gating diagnostic.} \textbf{A.} One example trial: evidence, latent state, Bayes belief and Bayes hazard estimate. \textbf{B.} Report accuracy at σ = 1, 2, 3 for the Bayesian observer, the last-evidence rule and the best fixed-leak integrator. Validation set; the fixed leak is fitted on that same set. \textbf{C.} Retention of the previous belief, b/a in z ≈ a·$λ_{K}$ + b·$L_{K-1}$, by quartile of the Bayes hazard estimate. The Bayesian observer inverts the old belief at high hazard. Hazard-blind integrators never give a negative value, whatever their leak.}\label{fig:1}
+\end{figure}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/fig2_learning_sigma_1.pdf}
+\caption{\textbf{Learning goes through a hazard-blind stage, then a hazard-gated one.} Panels show 10 seeds per architecture with their median. Hazard-head accuracy and hazard R² from the full state. Retention in the lowest (q1) and highest (q4) hazard quartile, with Bayes references. Accuracy on trials where the last evidence is misleading, and the prior weight b/a.}\label{fig:2}
+\end{figure}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/fig3_stage_order.pdf}
+\caption{\textbf{Stage order per run.} For each σ × architecture, every seed is one row with three marked events: carry-over begins (q1 > 0.1); hazard becomes decodable (R² > 0.5); gating: q4 < −0.2 while q1 > 0.05. What it shows: At σ = 1, GRUs and LSTMs go from last evidence straight to gating, after hazard has become decodable. At σ = 2, and in vanilla RNNs, hazard-blind carry-over comes first.}\label{fig:3}
+\end{figure}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/fig4_geometry_sigma_1.pdf}
+\caption{\textbf{Geometry of the two stages.} \textbf{A–C.} Final hidden states of one GRU on the top PCs. Stage 1 is a belief line (69\% of variance on PC1). The final network adds a hazard axis (PC2), and belief fans out from it. \textbf{D.} The same final states split into low- and high-hazard quartiles: the belief fan reverses orientation at high hazard. \textbf{E–H.} Medians over 10 seeds per architecture: held-out reconstruction from the top-k PCs; belief R² and hazard R² from the top-k PCs; participation ratio. In final LSTMs and RNNs, belief needs 4–6 PCs: it lives in a low-variance direction.}\label{fig:4}
+\end{figure}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/fig5_gating.pdf}
+\caption{\textbf{Hazard gating, behaviourally and causally.} \textbf{A–C.} Retention by hazard quartile: stage 1 vs final, against Bayes and a fixed leak. \textbf{D.} State patching. The pre-item state is swapped with a donor trial of matched belief but low or high hazard. Shown for σ = 1–3 and all architectures, with the Bayes reference. \textbf{E.} Imposing a decoded hazard h* (GRU and LSTM) vs an observer that is told h*.}\label{fig:5}
+\end{figure}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/fig6_size.pdf}
+\caption{\textbf{Functional size and dynamics.} \textbf{A–B.} Agreement of the report and hazard heads with the full network when the state is confined to its top-k PCs at every step. Stage 1 needs 1 PC (GRU) or 2 PCs (LSTM). Final networks need 4 (GRU), about 6 (LSTM) and 8 (RNN). \textbf{C.} Latent-circuit fits with 5 seeds: stage 1 needs 1 unit; final GRUs need 3–4 units. \textbf{D.} Slowest |λ| of the zero-evidence cycle map. It is 0.5–0.9 in stage 1, and about 1 in final joint and \texttt{lastev\_joint} networks (the hazard memory). Report-only GRUs reach 0.95; report-only LSTMs and RNNs reach 0.6–0.85.}\label{fig:6}
+\end{figure}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/fig7_formation_sigma_1.pdf}
+\caption{\textbf{Formation of the gated solution.} Curves aligned to the hazard-accuracy t50; median and IQR over seeds: \textbf{A.} Hazard R² from the full state (incubation). \textbf{B.} Hazard R² from the top-2 PCs (promotion). \textbf{C.} Variance outside the stage-1 plane. \textbf{D.} Angle to the final subspace. \textbf{E.} Slowest eigenvalue of the evidence-cycle map (the hazard memory). \textbf{F.} High-hazard retention (gating).}\label{fig:7}
+\end{figure}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/fig8_controls_sigma_1.pdf}
+\caption{\textbf{What gating needs.} Final networks for each training objective: hazard R² from the full state and from the top-2 PCs; participation ratio; high-hazard retention. The \texttt{lastev\_joint} networks represent hazard and expand their state space but never gate. Report-only GRUs and LSTMs gate without hazard supervision.}\label{fig:8}
+\end{figure}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

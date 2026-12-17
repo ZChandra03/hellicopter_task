@@ -32,7 +32,7 @@ For each σ × architecture, every seed is one row with three marked events:
 
 - carry-over begins (q1 > 0.1);
 - hazard becomes decodable (R² > 0.5);
-- gated inversion (q4 < −0.2).
+- gating: q4 < −0.2 while q1 > 0.05.
 
 What it shows:
 
