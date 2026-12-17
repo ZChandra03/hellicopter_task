@@ -116,9 +116,11 @@ tested with existing training-history datasets [verify].
   directions.
 - **Vanilla RNNs at σ = 2.** Only 7 of 10 vanilla RNNs show the patching
   effect, and their hazard code resists linear steering.
-- **Event thresholds.** Stage timings depend on thresholds. We chose them to
-  sit outside the range of hazard-blind integrators (q4 < −0.2), and
-  conclusions about order were stable to the alternatives we tried.
+- **Event thresholds.** Stage timings depend on thresholds. The inversion
+  threshold (q4 < −0.2) was set outside the range any hazard-blind integrator
+  can reach. A laxer threshold (−0.1) misclassifies early vanilla RNNs and
+  LSTMs, whose q4 retention sits near −0.1. A systematic sensitivity analysis
+  is still to do.
 
 ## Conclusion
 
