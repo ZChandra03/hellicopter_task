@@ -173,4 +173,8 @@ fig.supxlabel("epochs from hazard decodability t_hazard (dotted); dashed line: m
               fontsize=_style.fs(9))
 fig.tight_layout()
 fig.savefig(D / "mechanism_aligned.png", dpi=150, bbox_inches="tight")
+FIGD = R / "figures"
+FIGD.mkdir(exist_ok=True)
+for ext in ("png", "pdf"):
+    fig.savefig(FIGD / f"fig9_mechanism_{sigma_key(a.sigma)}.{ext}", dpi=200, bbox_inches="tight")
 print((D / "RESULTS_auto.md").read_text(encoding="utf-8"))

@@ -108,7 +108,17 @@ marker we find:
    including vanilla RNNs. In GRUs and LSTMs, imposing a decoded hazard value
    along its encoding axis reproduces the retention of an ideal observer told
    that value.
-7. **Robustness.**
+7. **Mechanism.** In gated networks, promotion is also an event in the
+   weights. New components of the recurrent weight change appear, and from
+   then on the updates read the hazard axis. In the GRU the reset gate
+   implements the gating: clamping it removes most of the hazard dependence.
+   In the LSTM the forget and output gates share the job.
+8. **Without labels, the order reverses.** Networks trained only to predict
+   the next sample never pass through a hazard-blind stage. Under that
+   objective ignoring hazard is worthless, so they learn hazard first and
+   integrate the newest sample last, again after a plateau and an abrupt
+   transition.
+9. **Robustness.**
    - **Noise.** The same two stages appear at higher noise, where stage 1 is
      a longer leaky integration. There, the hazard representation and gating
      grow together rather than one after the other.

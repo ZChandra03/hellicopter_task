@@ -78,6 +78,16 @@ is correct on 33% of trials, by construction below chance.
 | report | s_K | (not trained) |
 | hazard | (not trained) | 1[h ≥ 0.5] |
 | lastev_joint (control) | sign(e_K) | 1[h ≥ 0.5] |
+| nextev, nextpred (self-supervised) | next sample e_{k+1} | (not trained) |
+
+- **Self-supervised objectives.** No state or hazard labels are used.
+  - After items 1 to K−1, the report logit z predicts the next sample through
+    the mixture density σ(z)·N(e; +1, σ) + σ(−z)·N(e; −1, σ). The loss is the
+    negative log of that density.
+  - The optimal z is the Bayesian predictive log-odds of the next state.
+  - In `nextev` the prediction is read at the step of item k. In `nextpred`
+    it is read at the last null step before item k+1, so the network has four
+    null steps to update after item k.
 
 - **Optimisation.** Adam (learning rate 3·10⁻⁴), batch size 25, gradient
   norm clipped at 1.0, 30 epochs of 240 steps.
@@ -251,6 +261,41 @@ For each map we report:
 - the leading eigenvalue moduli;
 - the |cosine| between the leading right eigenvectors and the report readout,
   and between them and ridge decoders of hazard and belief.
+
+## Mechanism over training
+
+For joint and `lastev_joint` networks at σ = 1 we analysed checkpoints every
+half epoch up to epoch 15, then every epoch.
+
+- **Encoding directions.** The hazard and belief encoding directions are the
+  regression slopes of the state on the Bayesian hazard mean and on the
+  Bayesian log-odds, pooled over items 6–20.
+- **Weight change.** We took the singular value decomposition of
+  ΔW(t) = W_hh(t) − W_hh(0), whole and for each gate block, and of the
+  increment between consecutive analysed checkpoints. Alignment is the summed
+  cos² between the final network's hazard (or belief) encoding direction,
+  h-part, and the top three right singular vectors.
+- **t_rank2.** The first checkpoint after epoch 1 at which s2 reaches half
+  of its rise from epoch 1 to the end of training.
+- **Local retention.** For 800 sampled (trial, item k) pairs, k = 7–20, we run
+  the network over its real inputs from item k−1 to item k and compute
+  forward-mode Jacobian–vector products of the report logit. Local retention
+  is
+
+    r = (∂z/∂s · e_b) / (∂z/∂llr_k),
+
+  where e_b is the belief encoding direction (state change per unit of
+  log-odds) and llr_k = 2e_k/σ². It is averaged within the lowest and highest
+  quartiles of the Bayesian hazard estimate after item k−1.
+  - "Gates fixed": the gates' dependence on the state is removed (their values
+    are kept).
+  - "Direct path": the candidate's dependence is removed as well.
+- **Gate clamp.** In final networks we replaced one gate's activation at
+  every step by its per-unit mean over the sampled cycles, and recomputed r
+  with the clamped network's own ∂z/∂llr.
+- **Spectrum.** Eigenvalue moduli of the Jacobian of the zero-evidence item
+  cycle at 40 sampled states. We report medians over states of λ1–λ3 and of
+  the 90th percentile of |λ| (the bulk).
 
 ## Software
 

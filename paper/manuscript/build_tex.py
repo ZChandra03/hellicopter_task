@@ -207,10 +207,11 @@ def read(name):
 
 # ----------------------------------------------------------------- figures
 FIGS = {1: "fig1_task", 2: "fig2_learning_sigma_1", 3: "fig3_stage_order", 4: "fig4_geometry_sigma_1",
-        5: "fig5_gating", 6: "fig6_size", 7: "fig7_formation_sigma_1", 8: "fig8_controls_sigma_1"}
+        5: "fig5_gating", 6: "fig6_size", 7: "fig7_formation_sigma_1", 8: "fig8_controls_sigma_1",
+        9: "fig9_mechanism_sigma_1", 10: "fig10_selfsupervised_nextpred_sigma_1"}
 fig_md = read("FIGURES.md")
 caps = {}
-for m in re.finditer(r"\*\*Fig (\d)\. (.+?)\*\*\n(.*?)(?=\n\*\*Fig \d\.|\n\*\*Supplement)", fig_md, re.S):
+for m in re.finditer(r"\*\*Fig (\d+)\. (.+?)\*\*\n(.*?)(?=\n\*\*Fig \d+\.|\n\*\*Supplement)", fig_md, re.S):
     body = re.sub(r"^Script:.*?\.\n", "", m.group(3).strip(), flags=re.S | re.M)
     body = re.sub(r"(?m)^(Script|To do):.*(\n(?!\n).*)*", "", body).strip()
     caps[int(m.group(1))] = (m.group(2), body)
@@ -233,7 +234,7 @@ abstract = re.sub(r"\\begin\{itemize\}|\\end\{itemize\}", "", abstract).replace(
 UNI = {"°": "\\ensuremath{^\\circ}", "±": "\\ensuremath{\\pm}", "²": "\\ensuremath{^2}", "³": "\\ensuremath{^3}",
        "⁴": "\\ensuremath{^4}", "⁻": "\\ensuremath{^-}", "·": "\\ensuremath{\\cdot}", "×": "\\ensuremath{\\times}",
        "Δ": "\\ensuremath{\\Delta}", "Σ": "\\ensuremath{\\Sigma}", "λ": "\\ensuremath{\\lambda}",
-       "μ": "\\ensuremath{\\mu}", "π": "\\ensuremath{\\pi}", "ρ": "\\ensuremath{\\rho}", "κ": "\\ensuremath{\\kappa}", "σ": "\\ensuremath{\\sigma}", "–": "--",
+       "μ": "\\ensuremath{\\mu}", "π": "\\ensuremath{\\pi}", "ρ": "\\ensuremath{\\rho}", "⊙": "\\ensuremath{\\odot}", "∂": "\\ensuremath{\\partial}", "κ": "\\ensuremath{\\kappa}", "σ": "\\ensuremath{\\sigma}", "–": "--",
        "…": "\\ldots{}", "→": "\\ensuremath{\\rightarrow}", "∈": "\\ensuremath{\\in}", "−": "\\ensuremath{-}",
        "≈": "\\ensuremath{\\approx}", "≤": "\\ensuremath{\\leq}", "≥": "\\ensuremath{\\geq}"}
 preamble = r"""\documentclass[11pt]{article}

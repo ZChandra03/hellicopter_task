@@ -42,6 +42,46 @@ The hazard-blind solutions are the easiest good solutions to find.
   signed belief. Leaving the plateau coincides with the readout becoming
   sign-symmetric. Separating hazard from belief may therefore be the step
   that the plateau waits on.
+- **The objective decides what comes first.** Without labels the order
+  reverses: a network that predicts the next sample learns hazard first,
+  because the direction of its prediction depends on whether hazard is above
+  0.5, so no hazard-blind solution has any value. The newest sample, which
+  needs a fast hazard-dependent sign, joins last. In both objectives the
+  stages are ordered by what each piece of the computation is worth under
+  the loss. Each transition is the point where the last missing part of the
+  hazard × evidence interaction is added. The hazard-blind stage is
+  therefore a consequence of reporting the current state, where ignoring
+  volatility is nearly optimal. It is not a general limit on how recurrent
+  networks learn this problem.
+
+## Relation to theories of abrupt learning
+
+Several recent accounts explain plateaus followed by abrupt transitions.
+Our results fit them in specific ways.
+
+- **Components added one at a time.** In saddle-to-saddle dynamics, networks
+  add effective units or rank one step at a time (Saxe et al. 2014; Zhang,
+  Saxe & Latham 2026). Gradient descent in RNNs makes low-rank changes to the
+  recurrent weights (Schuessler et al. 2020). In gated networks the change
+  starts as one large belief-reading component. Promotion adds further
+  components, and from then on the weight updates read the hazard axis. The
+  learning-dynamics transition therefore has a counterpart in the weights,
+  not only in activity.
+- **A search phase before restructuring.** In RNNs trained on memory tasks,
+  a slow search phase with poorly aligned updates precedes an abrupt
+  reorganisation of phase-space geometry (Haputhanthri et al. 2025). Our
+  incubation looks like that search phase.
+  - The hazard signal grows in activity.
+  - Until shortly before promotion, the updates hardly read the hazard axis.
+  - At promotion they turn toward it within about an epoch.
+- **Learning rate and stalling.** Abrupt learning in RNNs has also been tied to
+  "ghost" slow points and a critical learning rate above which learning
+  stalls (Dinc et al. 2025). Our vanilla RNNs were the networks that failed to
+  gate within 30 epochs at the higher learning rate. We have not tested
+  whether this is that mechanism.
+- **Vanilla RNNs are the exception.** Their weight change is high-rank, and
+  all singular values rise together at the transition. The low-rank picture
+  describes the gated networks better than the vanilla RNN.
 
 ## What the hazard objective does and does not buy
 
@@ -50,7 +90,10 @@ The two control objectives separate *representing* hazard from *using* it.
 - **`lastev_joint` networks** learn hazard as well as joint networks and gain
   the same slow mode and dimensional expansion, but never gate. Expanded
   dimensionality and a decodable hazard are therefore not evidence of
-  Bayesian computation.
+  Bayesian computation. Their GRU reset gate even partly reads hazard, yet
+  retention stays flat. Recurrent networks pre-trained on structured tasks
+  show the same dissociation: a latent variable can be represented while its
+  influence on the decision is gated off (Molano-Mazón et al. 2023).
 - **Report-only GRUs and LSTMs** reach partial gating without being told
   about hazard. So the report objective by itself drives the network toward
   hazard-dependent updating. Hazard supervision speeds this up and completes
@@ -75,6 +118,18 @@ LSTM and vanilla RNN at σ = 1. Where they differ:
   linear axis, yet patching whole states transfers it. The code is probably
   nonlinear, for example spread along a curved manifold, and needs nonlinear
   tools to characterise.
+- **Where the gate sits.** Gating needs a multiplicative interaction between
+  hazard and belief, and gated architectures provide one ready-made. In the
+  GRU, hazard is read by the reset gate, and clamping that gate removes most
+  of the hazard dependence of retention. The update gate reads the belief, and
+  the belief is carried through the candidate, so the reset gate scales and
+  signs how much of the old belief enters the new state. In the LSTM the
+  forget and output gates share the job. This fits the finding that gating is
+  what lets small recurrent networks approximate change-point inference
+  (Foucault & Meyniel 2021). Our addition is which gate takes the role, and
+  when: its hazard input is learned at promotion. The vanilla RNN has to build
+  the interaction from the tanh nonlinearity, which may explain its slower,
+  higher-rank route.
 
 ## Noise
 
@@ -119,7 +174,12 @@ behaviour and neural activity are tracked across training.
 - **Training regime.** The main sweep uses one optimiser setting and one width.
   A smaller check (3 seeds; learning rate 10⁻³ and 10⁻⁴; 64 and 256 units)
   preserved the order of stages in every run that gated. That check is small,
-  and other optimisers and curricula are untested.
+  and other optimisers and curricula are untested. Curricula are a natural
+  next test. Pre-training on simpler sub-tasks shapes the strategies networks
+  later adopt (Hocker et al. 2025; Molano-Mazón et al. 2023), and a longer
+  hazard-blind phase could delay or block gating.
+- **Self-supervised runs.** These were done at σ = 1 only. The mechanism
+  analyses cover the supervised joint networks only.
 - **Diagnostic.** The retention measure is a linear regression on the
   Bayesian quantities. It summarises behaviour within hazard quartiles but
   does not identify the network's internal algorithm.
@@ -141,6 +201,9 @@ behaviour and neural activity are tracked across training.
 
 Learning to infer in a volatile world, these networks first find a good
 answer that ignores volatility. They then quietly build a representation of
-volatility, and finally hand it control of their memory. Looking only at
+volatility, and finally hand it control of their memory. In gated networks
+that handover is a concrete event: new weight components that read the hazard
+axis, routed through a specific gate. Which piece is learned first depends on
+what the objective rewards. Without labels, volatility comes first. Looking only at
 behaviour or at variance-based dimensionality would miss or misread the
 middle step. Causal manipulation of the state makes it visible.

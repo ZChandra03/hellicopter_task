@@ -107,6 +107,37 @@ Final networks for each training objective:
 The `lastev_joint` networks represent hazard and expand their state space but
 never gate. Report-only GRUs and LSTMs gate without hazard supervision.
 
+**Fig 9. What changes in the weights and gates.**
+Script: `analyze_mechanism.py --sigma 1`, after `extract_mechanism.py`.
+Joint networks at σ = 1, 10 seeds per architecture, aligned to each run's
+hazard decodability time (dotted line; dashed line: median gating time).
+Lines are medians and bands the interquartile range, shown where at least 5
+seeds contribute.
+
+- **a.** The three largest singular values of the recurrent weight change
+  ΔW = W(t) − W(0).
+- **b.** How much of the final hazard encoding direction lies in the top three
+  input directions of the weight increment over the preceding half epoch, and
+  of the total ΔW.
+- **c.** Local retention of the belief through one item cycle, in the lowest
+  and highest hazard quartile. For gated networks, also high-hazard
+  retention with the gates' state dependence removed.
+- **d.** The three largest eigenvalue moduli of the item-cycle Jacobian, and
+  the 90th percentile of the bulk.
+
+**Fig 10. Without labels, hazard comes first.**
+Script: `analyze_nextev.py --objective nextpred --sigma 1`.
+Networks trained only to predict the next sample, with the prediction read
+just before that sample arrives. Thin lines are individual seeds.
+
+- **Top.** Correlation of the prediction with the Bayesian predictive
+  log-odds, and with the newest sample's llr. The latter is useless on its
+  own, because hazard is uniform on (0, 1).
+- **Middle.** Hazard R² decoded from the full state.
+- **Bottom.** Regression weights on the newest sample, (1 − 2h)·llr, and on
+  the older evidence after the hazard transform, (1 − 2h)·prior, each
+  relative to the Bayesian observer's weight (dashed line, 1).
+
 **Supplement.**
 
 - σ = 2 and 3 versions of Figs 2, 7 and 8.

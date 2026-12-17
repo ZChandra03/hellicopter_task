@@ -160,7 +160,70 @@ In vanilla RNNs, linear steering has no effect. Their hazard code is not
 captured by linear encoding axes, but state patching shows that the gate is
 in the state.
 
-## 6. A hazard representation is necessary but not sufficient
+## 6. What changes in the weights and gates
+
+We tracked three mechanistic quantities across 46 checkpoints of every joint
+network at σ = 1, aligned to each run's hazard transition (Fig 9;
+`results/mechanism/sigma_1/RESULTS.md`).
+
+**The recurrent weight change gains components at promotion.** Gradient
+descent changes the recurrent weights of gated networks in a few directions.
+In the GRU and LSTM, the top three singular components of ΔW = W(t) − W(0)
+hold 83% and 85% of its squared norm.
+
+- The first epoch adds one large component that reads the belief.
+- The second and third components grow during incubation and rise steeply
+  at promotion. In the GRU, s2 reaches half its rise 0.5 epochs before hazard
+  becomes decodable (p = 0.047) and 3.5 epochs before gating (10/10 seeds).
+  In the LSTM it does so 1.25 epochs after decodability (9/10) and 1 epoch
+  before gating.
+- The direction of the updates also turns. Until about two epochs before the
+  transition, the hazard encoding axis is nearly absent from the top input
+  directions of the weight increments (cos² < 0.1). It then rises to about
+  0.8 within an epoch and stays there.
+- The vanilla RNN is different. Its weight change is high-rank: the top three
+  components hold 45% of the squared norm, and all singular values rise
+  together at promotion. This fits its nonlinear hazard code (Section 5).
+
+**In the GRU, the reset gate is the hazard gate.** Hazard is read by the reset
+gate (cos² 0.84 between the hazard axis and that block's top three input
+directions) and by the recurrent candidate weights (0.70). It is not read by
+the update gate (0.01), which reads the belief (0.91). To test which gate does
+the gating, we measured a local version of retention: the report's response,
+through one item cycle, to a shift of the belief along its encoding axis,
+in units of its response to one llr unit of new evidence. This local
+retention reproduces the behavioural pattern (GRU +0.16 at low hazard, −0.14
+at high hazard), at about half the behavioural amplitude. Then we replaced
+one gate's values by their per-unit mean, which removes its dependence on the
+state.
+
+- Clamping the reset gate removes about 80% of the hazard dependence, and the
+  high-hazard inversion disappears (q1 − q4 from 0.29 to 0.06; q4 +0.04).
+- Clamping the update gate leaves most of it (0.23).
+- Almost none of the belief is carried by the update gate's copy path z ⊙ h.
+
+The GRU therefore implements the hazard × belief interaction inside the
+candidate, as r(hazard) ⊙ W·h, where the reset gate scales how much of the
+old belief enters the new state and with what sign.
+
+**In the LSTM, the forget and output gates read hazard** (cos² 0.81 and 0.70),
+and the gating is shared between them. Clamping either halves the hazard
+dependence, and holding all gates fixed removes 77%.
+
+In networks trained to report the last sample, the GRU reset gate still
+partly reads hazard (cos² 0.54), but retention stays flat. Reading hazard into
+a gate is not enough without a report target that rewards it.
+
+**Spectrum.** The item-cycle Jacobian develops a few slow eigenvalues over a
+contracting bulk, as in theory for trained networks (Rivkind & Barak 2017).
+Promotion, however, is not the arrival of a single new eigenvalue.
+
+- In the GRU, λ1–λ3 approach 1 together at promotion. λ1 stays at 1, while
+  λ2 and λ3 relax to 0.92 and 0.83.
+- In the LSTM and RNN, λ1 rises to 0.95–1.0 after promotion while λ2 and λ3
+  decline.
+
+## 7. A hazard representation is necessary but not sufficient
 
 **`lastev_joint` networks** are trained to report the last sample and to
 predict hazard.
@@ -200,7 +263,7 @@ antisymmetric (`results/hazard_plateau/RESULTS.md`).
 The plateau is therefore not a cruder hazard strategy. The hazard readout is
 still entangled with the belief axis, and the second step separates the two.
 
-## 7. Robustness across noise
+## 8. Robustness across noise
 
 The two stages hold across noise levels, and the hazard-blind stage changes as
 predicted (Fig 3; `results/stage_order/RESULTS.md`).
@@ -221,7 +284,7 @@ predicted (Fig 3; `results/stage_order/RESULTS.md`).
   networks under-gate relative to Bayes, mostly by keeping too little of the
   old belief when hazard is low.
 
-## 8. Robustness to learning rate and width
+## 9. Robustness to learning rate and width
 
 Three seeds per architecture were trained at σ = 1 with each of four changes
 (Methods): learning rate 10⁻³ or 10⁻⁴, and 64 or 256 units. The sequence is
@@ -238,3 +301,45 @@ unchanged (`results/robust/RESULTS.md`).
   negative carry-over early at 10⁻⁴. We exclude it with a stricter gating
   criterion: q4 < −0.2 and q1 > 0.05. At σ = 1 this criterion gives the same
   event times as the original one.
+
+## 10. Without labels, hazard comes first
+
+Is the hazard-blind stage a property of the inference problem, or of our
+training targets? We trained networks with no state or hazard labels at all
+(Fig 10; `results/nextev/sigma_1/RESULTS.md`; 3 architectures × 10 seeds).
+
+- **Objective.** After each item, the network predicts the next sample: its
+  logit sets the weights of a two-Gaussian mixture density, and the loss is
+  that density's negative log. The optimum is the Bayesian predictive
+  log-odds.
+- **Readout.** In the main variant the prediction is read just before the next
+  sample arrives. A variant that reads it at the current item gives the same
+  sequence, more slowly.
+- **Measures.** We regress the network's prediction on two terms of the
+  linearised Bayesian prediction: the newest sample, (1 − 2h)·llr_k, and the
+  older evidence after the hazard transform, (1 − 2h)·prior_k. Each weight is
+  expressed relative to the Bayesian observer's own (1 = Bayes).
+
+Here a hazard-blind solution is worthless. Because hazard is uniform on
+(0, 1), the direction of the best prediction depends on whether h is above
+0.5. Accordingly, the networks never pass through a hazard-blind stage.
+
+- **Plateau.** Within 1.5–2.5 epochs, GRUs and LSTMs represent hazard
+  (R² > 0.5) and use hazard-transformed older evidence (weight about
+  0.65 of Bayes); the two thresholds are crossed together (median lag 0). On
+  this plateau the prediction correlates 0.71–0.72 with the Bayesian one.
+- **The newest sample comes last.** Its weight stays at 0.12–0.16 of Bayes
+  during the plateau. Then it jumps abruptly to 0.95–0.98, at epoch 6.5 in
+  GRUs and LSTMs, 4–5 epochs after hazard became decodable (10/10 seeds).
+  Across this jump, hazard R² rises from about 0.65 to 0.94.
+- **Final networks.** GRU and LSTM predictions correlate 0.95–0.96 with Bayes.
+  Their loss is within 0.003 of the Bayesian optimum, which itself is only
+  0.037 below an uninformed predictor.
+- **Vanilla RNNs** follow the same order more slowly: the newest sample joins
+  at epoch 14, and they finish further from Bayes (correlation 0.90).
+
+The plateau-then-jump structure therefore survives without labels, but the
+order of the pieces reverses. Volatility is learned first and the newest
+sample last, because under this objective nothing can be gained before
+hazard is known.
+

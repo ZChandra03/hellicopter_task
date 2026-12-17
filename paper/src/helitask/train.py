@@ -34,7 +34,7 @@ import torch.nn as nn
 from .data import encode_inputs, load_split, sigma_key
 from .evaluation import EvalSet, baseline_metrics, evaluate
 from .models import TwoHeadRNN, count_params
-from .objectives import OBJECTIVES, objective_loss
+from .objectives import OBJECTIVES, nextev_loss, objective_loss
 
 DEFAULTS = {
     "arch": "gru",
@@ -108,6 +108,7 @@ def train_run(cfg_in: dict, device: str | None = None, verbose: bool = True) -> 
     ckpts = checkpoint_steps(total, steps_per_epoch, cfg["ckpt_per_epoch"], cfg["ckpt_n_log"],
                              cfg["ckpt_dense_epochs"], cfg["ckpt_per_epoch_late"])
     es = EvalSet(val, dev, cfg["n_null"])
+    ev_idx = torch.as_tensor(es.ev_idx, device=dev)
 
     # --------------------------------------------------------------- model
     np.random.seed(cfg["seed"])
@@ -153,8 +154,12 @@ def train_run(cfg_in: dict, device: str | None = None, verbose: bool = True) -> 
             for b in range(len(rows_k) // bs):
                 idx = torch.as_tensor(rows_k[b * bs:(b + 1) * bs], device=dev)
                 rep, haz, _ = model(x_tr[idx])
-                loss = objective_loss(cfg["objective"], rep[:, -1], haz,
-                                      y_rep[idx], y_lastev[idx], y_haz[idx])
+                if cfg["objective"] in ("nextev", "nextpred"):
+                    pos = ev_idx[:-1] if cfg["objective"] == "nextev" else ev_idx[1:] - 1
+                    loss = nextev_loss(rep[:, pos], x_tr[idx][:, ev_idx[1:], 0], cfg["sigma"])
+                else:
+                    loss = objective_loss(cfg["objective"], rep[:, -1], haz,
+                                          y_rep[idx], y_lastev[idx], y_haz[idx])
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"])

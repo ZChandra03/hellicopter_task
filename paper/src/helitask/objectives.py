@@ -8,6 +8,14 @@ prior ``bce`` runs). Targets are coded 0/1.
 * ``report``       report <- true final state only
 * ``hazard``       hazard <- (h >= 0.5) only
 * ``lastev_joint`` report <- sign(last evidence) (heuristic target), plus hazard
+* ``nextev``       self-supervised: the report head after each item k = 1..K-1
+                   predicts the next evidence sample e_{k+1}. The logit z sets the
+                   mixture weight of N(+1, σ) vs N(−1, σ); the loss is the
+                   negative log predictive density. No state or hazard labels.
+                   The optimum is the Bayesian predictive log-odds of item k+1.
+* ``nextpred``     as ``nextev``, but the prediction of e_{k+1} is read out at the
+                   last null step before item k+1 arrives (after the 4 null steps
+                   that follow item k), not at item k itself.
 """
 
 from __future__ import annotations
@@ -21,7 +29,20 @@ OBJECTIVES = {
     "report": ("true", False),
     "hazard": (None, True),
     "lastev_joint": ("lastev", True),
+    "nextev": ("nextev", False),
+    "nextpred": ("nextev", False),
 }
+
+
+def nextev_loss(rep_at_items: torch.Tensor, next_ev: torch.Tensor, sigma: float) -> torch.Tensor:
+    """rep_at_items: (B, K-1) logits after items 1..K-1; next_ev: (B, K-1) items 2..K.
+
+    Negative log of the mixture density sigmoid(z) N(e; 1, σ) + sigmoid(-z) N(e; -1, σ),
+    without the constant Gaussian normaliser.
+    """
+    a = F.logsigmoid(rep_at_items) - (next_ev - 1) ** 2 / (2 * sigma ** 2)
+    b = F.logsigmoid(-rep_at_items) - (next_ev + 1) ** 2 / (2 * sigma ** 2)
+    return -torch.logaddexp(a, b).mean()
 
 
 def report_target(objective: str, true_report01: torch.Tensor, lastev01: torch.Tensor):
