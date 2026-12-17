@@ -1,4 +1,4 @@
-# Introduction (draft; citations marked [verify] still to be checked)
+# Introduction (draft; citations checked 2026-12-17, see references.bib)
 
 <!-- Framing: hazard-blind integration -> hazard-gated inference (owner decision 2026-12-17). -->
 
@@ -8,31 +8,34 @@ which sets how far the next observation should override the current belief.
 The normative answer for change-point tasks is well known:
 
 - a Bayesian observer weighs each new sample against a prior whose strength
-  depends on the inferred hazard rate (Adams & MacKay 2007; Wilson, Nassar &
-  Gold 2010; Glaze, Kable & Gold 2015 [verify]);
-- people and rats approximate this adaptive leak (Glaze et al. 2015; Piet,
-  El Hady & Brody 2018 [verify]).
+  depends on the hazard rate, and can infer that rate online (Adams & MacKay
+  2007; Wilson, Nassar & Gold 2010; Glaze, Kable & Gold 2015);
+- humans and rats adapt how quickly they discount old evidence to the
+  volatility of the environment: humans approximately (Glaze et al. 2015),
+  rats close to the optimal timescale (Piet, El Hady & Brody 2018).
 
 How a generic learning system *arrives* at such a computation is less clear.
 
-Recurrent neural networks (RNNs) trained on inference tasks often end up
-close to the Bayesian answer:
+Neural networks trained on inference tasks often end up close to the
+Bayesian answer:
 
-- Orhan & Ma (2017) [verify];
-- Schaeffer et al. (2020) [verify].
+- generic networks trained with error-based feedback approach near-optimal
+  probabilistic inference across psychophysical tasks (Orhan & Ma 2017);
+- RNNs trained on a hierarchical inference task behave close to a Bayesian
+  observer and use a low-dimensional belief subspace (Schaeffer et al. 2020).
 
 Their solutions can be reverse-engineered as low-dimensional dynamical
 systems:
 
 - line and point attractors and slow manifolds (Sussillo & Barak 2013;
-  Mante et al. 2013) [verify];
+  Mante et al. 2013);
 - low-rank connectivity (Mastrogiuseppe & Ostojic 2018; Dubreuil et al.
-  2022) [verify];
-- latent-circuit models (Langdon & Engel 2025) [verify].
+  2022);
+- latent-circuit models (Langdon & Engel 2025).
 
 Separately, work on learning dynamics shows that networks often learn in
 stages, with long plateaus separated by abrupt transitions (Saxe et al.
-2014, 2019; [verify]). Few studies connect the two: how does the
+2014, 2019). Few studies connect the two: how does the
 low-dimensional structure behind a near-optimal solution form during
 training, and what does the network compute along the way?
 
@@ -97,6 +100,6 @@ marker we find:
 
 Together, these results describe how a recurrent network replaces a fixed
 leak with an adaptive, hazard-dependent one, the normative solution
-(Glaze et al. 2015 [verify]). The intermediate stage, in which hazard is
+(Glaze et al. 2015). The intermediate stage, in which hazard is
 represented but not yet used, cannot be seen in behaviour but is clear in
 state space.

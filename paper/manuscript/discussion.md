@@ -1,4 +1,4 @@
-# Discussion (draft; citations marked [verify] still to be checked)
+# Discussion (draft; citations checked 2026-12-17, see references.bib)
 
 ## Summary
 
@@ -34,7 +34,7 @@ The hazard-blind solutions are the easiest good solutions to find.
   between that estimate and the belief update. Neither helps on its own until
   the other exists. This explains a plateau followed by an abrupt transition,
   as in staged learning in deep linear and nonlinear networks (Saxe et al.
-  2014, 2019 [verify]).
+  2014, 2019).
 - **Incubation is consistent with this.** The hazard signal grows below the
   variance threshold before it is used. It may begin as a by-product of
   integrating evidence: switch counts correlate with hazard. The hazard-only
@@ -93,13 +93,14 @@ directly is future work.
 ## Relation to work on biological change-point inference
 
 Humans and rats adjust their evidence leak to the environment's volatility
-(Glaze et al. 2015; Piet et al. 2018 [verify]). Our networks show one way such
+(Glaze et al. 2015; Piet et al. 2018). Our networks show one way such
 adaptive leak could be learned: a fixed leak first, then an internal estimate
 of volatility that later gains control over the leak. This predicts that
 learners trained on volatile environments would show fixed-leak behaviour
 before hazard-dependent behaviour. A volatility signal might also be
-decodable from neural activity before it affects behaviour. Both could be
-tested with existing training-history datasets [verify].
+decodable from neural activity before it affects behaviour. Both predictions
+could be tested in animals trained on volatile environments while their
+behaviour and neural activity are tracked across training.
 
 ## Limitations
 
