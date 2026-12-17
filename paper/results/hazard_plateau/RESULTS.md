@@ -38,7 +38,7 @@ sign-flipped trials, split z into a symmetric part zs and an antisymmetric part 
 `trajectory.csv`, `trajectory.png`: the antisymmetric share is ~1 before the plateau
 (the logit tracks the signed evidence), ~0.55 on the plateau, and drops to ~0 at the
 second step. The checkpoint where it falls below 0.2 equals the one where accuracy
-passes 0.72 in 7/10 seeds and precedes it by ≤ 1 epoch in the other 3
+passes 0.72 in 6/10 seeds and precedes it by 0.5–1 epoch in the other 4
 (`trajectory_events.csv`).
 
 ## Reading

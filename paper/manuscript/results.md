@@ -193,8 +193,8 @@ antisymmetric (`results/hazard_plateau/RESULTS.md`).
   therefore lopsided: 0.62 when the summed evidence is positive, 0.57 when
   it is negative.
 - **Leaving the plateau:** the antisymmetric share falls below 0.2 at the
-  same checkpoint as accuracy passes 0.72 in 7/10 seeds, and within one
-  epoch in the rest. In final networks it is 0.01, and the logit is a clean
+  same checkpoint as accuracy passes 0.72 in 6/10 seeds, and 0.5–1 epoch
+  earlier in the rest. In final networks it is 0.01, and the logit is a clean
   switch count (ρ = 0.91; 0.98 with the Bayes hazard).
 
 The plateau is therefore not a cruder hazard strategy. The hazard readout is
