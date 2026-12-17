@@ -42,6 +42,8 @@ ap.add_argument("--objective", default="joint")
 ap.add_argument("--seeds", nargs="*", type=int, default=list(range(10)))
 ap.add_argument("--stage", choices=["final", "heuristic"], default="final")
 ap.add_argument("--tol", type=float, default=0.25)
+ap.add_argument("--bayes-only", action="store_true",
+                help="recompute only the Bayes reference rows of an existing CSV")
 a = ap.parse_args()
 dev = torch.device("cuda")
 sk = sigma_key(a.sigma)
@@ -77,7 +79,7 @@ T = es.x.shape[1]
 out_csv = PAPER / "results" / "causal" / sk / f"patch_{a.stage}_{a.objective}.csv"
 out_csv.parent.mkdir(parents=True, exist_ok=True)
 rows = []
-for arch in a.arch:
+for arch in ([] if a.bayes_only else a.arch):
     for seed in a.seeds:
         d = PAPER / "results" / "runs" / sk / arch / a.objective / f"seed_{seed}"
         cfg = json.loads((d / "config.json").read_text())
@@ -103,18 +105,22 @@ for arch in a.arch:
                              "acc_report": float((np.where(z >= 0, 1, -1) == es.split.true_report).mean()),
                              "median_abs_dL": match_err[name]})
         print(arch, seed, [round(r["retain"], 3) for r in rows[-3:]], flush=True)
-# reference: Bayes observer with the recipient's belief L_{K-1} and the donor's hazard posterior
-hs = np.arange(0.0, 1.0, 0.05)
+# reference: Bayes observer patched the same way. Its "state" before the last item
+# is the joint posterior over (state, hazard); swapping it for the donor's gives the
+# donor's predictive log-odds for s_K (prior_log_odds, which keeps the state-hazard
+# correlation of the joint posterior), combined with the recipient's last sample.
+# (An earlier version combined the recipient's belief with the donor's E[h] as a
+# plug-in hazard; that ignores the correlation and understates Bayesian gating at
+# high noise.)
 for name, idx in donors.items():
-    ph = b["hazard_post"][idx, -2]                                  # (N, H) donor hazard posterior
-    p = 1 / (1 + np.exp(-Lprev))
-    h_eff = ph @ hs                                                  # E[h]; the transition is linear in h
-    pp = (1 - h_eff) * p + h_eff * (1 - p)
-    z = np.log(pp / (1 - pp)) + llr
+    z = b["prior_log_odds"][idx, -1] + llr
     r = _retention_by_bin(z, Lprev, llr, hz, 1, "x")["x_retain_rel_q1"]
     rows.append({"arch": "bayes", "objective": a.objective, "seed": -1, "stage": a.stage, "epoch": np.nan,
                  "condition": name, "retain": r, "acc_report": float((np.sign(z) == es.split.true_report).mean()),
                  "median_abs_dL": match_err[name]})
+if a.bayes_only:
+    old = pd.read_csv(out_csv)
+    rows = old[old.arch != "bayes"].to_dict("records") + rows
 pd.DataFrame(rows).to_csv(out_csv, index=False)
 D = pd.DataFrame(rows)
 print(D.groupby(["arch", "condition"]).retain.median().unstack().round(3))

@@ -37,7 +37,9 @@ Events per run (first of 2 consecutive checkpoints):
   LSTM 0.26, RNN 0.04) and the hazard head stays at chance. Networks still
   integrate (q1 > 0.1 from about epoch 13) and half of GRUs reach q4 < −0.2
   late in training; final median q4 is −0.16 (GRU, LSTM) and −0.11 (RNN)
-  against Bayes −0.09 at this noise level (patching reference).
+  against Bayes −0.24 at this noise level. Networks under-gate at σ = 3,
+  mostly by retaining too little at low hazard (GRU q1 +0.11 vs Bayes +0.40);
+  see `results/overgating/RESULTS.md`.
 - **Report-only** follows the same order where it gates at all; `lastev_joint`
   never integrates or inverts at any σ.
 

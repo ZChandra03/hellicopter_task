@@ -133,12 +133,14 @@ hazard quartile.
 
 - In all 30 final networks at σ = 1, the donor's hazard sets the sign of
   retention: low-hazard donors give +0.31 to +0.32, high-hazard donors
-  −0.31 to −0.33. A Bayesian observer given the donor's hazard posterior
-  gives +0.41 and −0.34.
+  −0.31 to −0.33. A Bayesian observer patched the same way gives +0.42 and
+  −0.35. In that observer, the donor's joint posterior over state and hazard
+  is carried into the last update.
 - The same swap has no effect in stage-1 GRUs (≤ 0.01), only a small one in
   stage-1 LSTMs and RNNs (≤ 0.1), and none in `lastev_joint` networks.
-- The effect persists at σ = 2 (GRU and LSTM ±0.33; RNN about ±0.19) and at
-  σ = 3 (about ±0.15). At σ = 3 the hazard head never learns.
+- The effect persists at σ = 2 (GRU and LSTM ±0.33; RNN about ±0.19; Bayes
+  +0.49/−0.35) and at
+  σ = 3 (GRU +0.09/−0.17; Bayes +0.38/−0.25). At σ = 3 the hazard head never learns.
 
 **Imposing a hazard value (Fig 5E).** In GRUs and LSTMs we overwrite the
 decoded hazard with a fixed value h* at every step, by moving the state along
@@ -192,10 +194,12 @@ predicted (Fig 3; `results/stage_order/RESULTS.md`).
   the networks stay at chance. Final full-state hazard R² is 0.31 (GRU), 0.26
   (LSTM) and 0.04 (RNN), with none of it in the top-2 PCs. Still, networks
   integrate from about epoch 13, and their final high-hazard retention is
-  negative: −0.16 for GRU and LSTM, −0.11 for RNN. State patching flips the
-  sign of retention, more strongly than the Bayesian reference (GRU −0.17 vs
-  −0.09 for high-hazard donors). A weak hazard trace outside the leading
-  dimensions is therefore enough to gate.
+  negative: −0.16 for GRU and LSTM, −0.11 for RNN. State patching still
+  flips the sign of retention: GRU +0.09 with low-hazard donors and −0.17
+  with high-hazard donors, against +0.38/−0.25 for Bayes. A weak hazard trace
+  outside the leading dimensions is therefore enough to gate, but the
+  networks under-gate relative to Bayes, mostly by keeping too little of the
+  old belief when hazard is low.
 
 ## 8. Robustness to learning rate and width
 

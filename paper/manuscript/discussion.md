@@ -81,14 +81,22 @@ Higher noise makes integration more valuable and hazard harder to infer.
 - **σ = 2.** The hazard-blind stage becomes a distinct leaky-integration
   period lasting several epochs.
 - **σ = 3.** Hazard is barely decodable and the hazard head is at chance.
-  Even so, networks still show weak negative retention at high hazard, and
-  patching high-hazard states pushes retention further below zero than the
-  Bayesian reference does.
+  Even so, networks still show negative retention at high hazard, and
+  patching in high-hazard states makes retention negative.
 
-This last result suggests the networks do not compute a full hazard
-posterior. They seem to use a cheaper proxy that tracks recent switch
-evidence, and it over-gates when evidence is weak. Testing this proxy
-directly is future work.
+At high noise the networks *under*-gate relative to the Bayesian observer.
+Their retention spans a narrower range: GRU q1/q4 +0.11/−0.16, against
++0.40/−0.24 for Bayes. Both ends are weaker, but the low-hazard end most:
+the networks keep much less of an old belief when switches are rare.
+
+At σ = 3 the GRU and LSTM profiles are matched best by a simple heuristic
+observer. It estimates hazard as the fraction of sign changes in the evidence
+so far and updates with that estimate (summed squared error over the four
+quartiles: 0.007–0.009, against 0.03 for Bayes). At σ = 1 the same heuristic
+fits 3–5 times worse than Bayes. So when hazard is hard to infer, the
+networks settle on a cheap switch-counting proxy instead of a full hazard
+posterior. Whether a switch-count variable can be found directly in the
+state is a question for future work.
 
 ## Relation to work on biological change-point inference
 

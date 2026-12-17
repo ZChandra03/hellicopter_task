@@ -195,9 +195,9 @@ Aligning every run to its hazard transition reveals three phases (Fig 7).
 \textbf{State patching (Fig 5D).} Just before the last sample, we replace a network's state with that of a donor trial. The donor carries the same Bayesian belief (median |ΔL| = 0.12) but comes from the lowest or highest hazard quartile.
 
 \begin{itemize}
-\item In all 30 final networks at σ = 1, the donor's hazard sets the sign of retention: low-hazard donors give +0.31 to +0.32, high-hazard donors −0.31 to −0.33. A Bayesian observer given the donor's hazard posterior gives +0.41 and −0.34.
+\item In all 30 final networks at σ = 1, the donor's hazard sets the sign of retention: low-hazard donors give +0.31 to +0.32, high-hazard donors −0.31 to −0.33. A Bayesian observer patched the same way gives +0.42 and −0.35. In that observer, the donor's joint posterior over state and hazard is carried into the last update.
 \item The same swap has no effect in stage-1 GRUs (≤ 0.01), only a small one in stage-1 LSTMs and RNNs (≤ 0.1), and none in \texttt{lastev\_joint} networks.
-\item The effect persists at σ = 2 (GRU and LSTM ±0.33; RNN about ±0.19) and at σ = 3 (about ±0.15). At σ = 3 the hazard head never learns.
+\item The effect persists at σ = 2 (GRU and LSTM ±0.33; RNN about ±0.19; Bayes +0.49/−0.35) and at σ = 3 (GRU +0.09/−0.17; Bayes +0.38/−0.25). At σ = 3 the hazard head never learns.
 \end{itemize}
 \textbf{Imposing a hazard value (Fig 5E).} In GRUs and LSTMs we overwrite the decoded hazard with a fixed value h* at every step, by moving the state along the hazard encoding axis. Retention then tracks the value an ideal observer would show if told h*:
 
@@ -230,7 +230,7 @@ The two stages hold across noise levels, and the hazard-blind stage changes as p
 
 \begin{itemize}
 \item \textbf{σ = 2.} Hazard-blind carry-over (q1 > 0.1) comes 2–17 epochs before gated inversion in every architecture: GRU at epochs 4.75 → 9.5 (10/10 seeds), LSTM 4.25 → 6.75 (8/10), RNN 3.25 → 21 (8/8 that invert). Final GRU and LSTM q1/q4 are +0.30/−0.33 and +0.29/−0.33. The vanilla RNN gates only partly (+0.18/−0.16), and only 5/10 RNNs reach hazard R² > 0.5.
-\item \textbf{σ = 3.} Hazard prediction is close to impossible: Bayes reaches 0.55 and the networks stay at chance. Final full-state hazard R² is 0.31 (GRU), 0.26 (LSTM) and 0.04 (RNN), with none of it in the top-2 PCs. Still, networks integrate from about epoch 13, and their final high-hazard retention is negative: −0.16 for GRU and LSTM, −0.11 for RNN. State patching flips the sign of retention, more strongly than the Bayesian reference (GRU −0.17 vs −0.09 for high-hazard donors). A weak hazard trace outside the leading dimensions is therefore enough to gate.
+\item \textbf{σ = 3.} Hazard prediction is close to impossible: Bayes reaches 0.55 and the networks stay at chance. Final full-state hazard R² is 0.31 (GRU), 0.26 (LSTM) and 0.04 (RNN), with none of it in the top-2 PCs. Still, networks integrate from about epoch 13, and their final high-hazard retention is negative: −0.16 for GRU and LSTM, −0.11 for RNN. State patching still flips the sign of retention: GRU +0.09 with low-hazard donors and −0.17 with high-hazard donors, against +0.38/−0.25 for Bayes. A weak hazard trace outside the leading dimensions is therefore enough to gate, but the networks under-gate relative to Bayes, mostly by keeping too little of the old belief when hazard is low.
 \end{itemize}
 \subsection{Robustness to learning rate and width}
 Three seeds per architecture were trained at σ = 1 with each of four changes (Methods): learning rate 10⁻³ or 10⁻⁴, and 64 or 256 units. The sequence is unchanged (\texttt{results/robust/RESULTS.md}).
@@ -283,9 +283,11 @@ Higher noise makes integration more valuable and hazard harder to infer.
 
 \begin{itemize}
 \item \textbf{σ = 2.} The hazard-blind stage becomes a distinct leaky-integration period lasting several epochs.
-\item \textbf{σ = 3.} Hazard is barely decodable and the hazard head is at chance. Even so, networks still show weak negative retention at high hazard, and patching high-hazard states pushes retention further below zero than the Bayesian reference does.
+\item \textbf{σ = 3.} Hazard is barely decodable and the hazard head is at chance. Even so, networks still show negative retention at high hazard, and patching in high-hazard states makes retention negative.
 \end{itemize}
-This last result suggests the networks do not compute a full hazard posterior. They seem to use a cheaper proxy that tracks recent switch evidence, and it over-gates when evidence is weak. Testing this proxy directly is future work.
+At high noise the networks \emph{under}-gate relative to the Bayesian observer. Their retention spans a narrower range: GRU q1/q4 +0.11/−0.16, against +0.40/−0.24 for Bayes. Both ends are weaker, but the low-hazard end most: the networks keep much less of an old belief when switches are rare.
+
+At σ = 3 the GRU and LSTM profiles are matched best by a simple heuristic observer. It estimates hazard as the fraction of sign changes in the evidence so far and updates with that estimate (summed squared error over the four quartiles: 0.007–0.009, against 0.03 for Bayes). At σ = 1 the same heuristic fits 3–5 times worse than Bayes. So when hazard is hard to infer, the networks settle on a cheap switch-counting proxy instead of a full hazard posterior. Whether a switch-count variable can be found directly in the state is a question for future work.
 
 \subsection{Relation to work on biological change-point inference}
 Humans and rats adjust their evidence leak to the environment's volatility \citep{glaze2015normative,piet2018rats}. Our networks show one way such adaptive leak could be learned: a fixed leak first, then an internal estimate of volatility that later gains control over the leak. This predicts that learners trained on volatile environments would show fixed-leak behaviour before hazard-dependent behaviour. A volatility signal might also be decodable from neural activity before it affects behaviour. Both predictions could be tested in animals trained on volatile environments while their behaviour and neural activity are tracked across training.
@@ -541,7 +543,7 @@ PyTorch, on a single GTX 1070 GPU. The code is in \texttt{paper/src/helitask} an
 
 \begin{figure}[p]\centering
 \includegraphics[width=\textwidth]{figures/fig5_gating.pdf}
-\caption{\textbf{Hazard gating, behaviourally and causally.} \textbf{A–C.} Retention by hazard quartile: stage 1 vs final, against Bayes and a fixed leak. \textbf{D.} State patching. The pre-item state is swapped with a donor trial of matched belief but low or high hazard. Shown for σ = 1–3 and all architectures, with the Bayes reference. \textbf{E.} Imposing a decoded hazard h* (GRU and LSTM) vs an observer that is told h*.}\label{fig:5}
+\caption{\textbf{Hazard gating, behaviourally and causally.} \textbf{A–C.} Retention by hazard quartile: stage 1 vs final, against Bayes and a fixed leak. \textbf{D.} State patching. The pre-item state is swapped with a donor trial of matched belief but low or high hazard. Shown for σ = 1–3 and all architectures. The Bayes reference is the ideal observer patched the same way: its joint state-hazard posterior is taken from the donor. \textbf{E.} Imposing a decoded hazard h* (GRU and LSTM) vs an observer that is told h*.}\label{fig:5}
 \end{figure}
 
 \begin{figure}[p]\centering

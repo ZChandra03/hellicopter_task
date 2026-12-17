@@ -140,12 +140,15 @@ Script: `scripts/causal_patch.py`. Outputs: `patch_<stage>_<objective>.csv`.
    from the lowest or the highest quartile.
 3. Present A's last item and measure retention of A's previous belief.
 
-As a reference, a Bayesian observer given A's belief and B's hazard
-posterior gives +0.41 (low-hazard donor) and −0.34 (high-hazard donor).
+As a reference, the Bayesian observer patched the same way (B's joint
+posterior over state and hazard, combined with A's last item) gives +0.42
+(low-hazard donor) and −0.35 (high-hazard donor). An earlier version used A's
+belief with B's E[h] as a plug-in hazard; that ignores the state-hazard
+correlation and gave +0.41/−0.34 here but understated Bayes at σ = 3.
 
 | retention | self | low-hazard donor | high-hazard donor |
 |---|---|---|---|
-| Bayes reference | +0.04 | **+0.41** | **−0.34** |
+| Bayes reference | +0.04 | **+0.42** | **−0.35** |
 | GRU, final | 0.00 | **+0.32** [0.26, 0.34] | **−0.33** [−0.38, −0.25] |
 | LSTM, final | 0.00 | **+0.31** [0.24, 0.37] | **−0.31** [−0.44, −0.29] |
 | RNN, final | 0.01 | **+0.31** [0.23, 0.34] | **−0.31** [−0.35, −0.26] |

@@ -67,7 +67,8 @@ Script: `fig5_gating.py`.
   a fixed leak.
 - **D.** State patching. The pre-item state is swapped with a donor trial of
   matched belief but low or high hazard. Shown for σ = 1–3 and all
-  architectures, with the Bayes reference.
+  architectures. The Bayes reference is the ideal observer patched the same
+  way: its joint state-hazard posterior is taken from the donor.
 - **E.** Imposing a decoded hazard h* (GRU and LSTM) vs an observer that is
   told h*.
 
