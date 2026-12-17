@@ -76,6 +76,8 @@ hazard variable therefore "incubates" in low-variance dimensions, and is then
 from the top two PCs goes from 0.00 at −1 epoch to 0.44 at 0 and 0.71 at +1
 in the GRU; the LSTM and RNN show the same jump.
 
+Untrained networks (epoch 0) give hazard R² ≈ 0.02 (GRU), 0.07 (LSTM) and 0.00 (RNN), so this trace is learned. For the vanilla RNN, it grows under joint training (0.06 → 0.25 over epochs 1–4) but stays at 0.00 under hazard-only training, which never learns. The report objective seems to scaffold the hazard representation in the RNN.
+
 ## 3. The Bayesian stage adds a hazard axis that gates the belief
 
 **Dimension.** Two PCs no longer suffice:
