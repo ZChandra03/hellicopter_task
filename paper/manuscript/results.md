@@ -180,6 +180,26 @@ predict hazard.
 (0/10 seeds), but does when trained jointly (10/10). Here, the report objective
 scaffolds the hazard representation.
 
+The hazard-only GRU learns in two steps: a plateau at about 0.62 accuracy
+(epochs 2.5–6), then 0.82. The task is symmetric under flipping the sign of
+all evidence, so a correct hazard readout must be too. We split the hazard
+logit into a part that is symmetric under this flip and a part that is
+antisymmetric (`results/hazard_plateau/RESULTS.md`).
+
+- **On the plateau (epoch 4, 9 seeds):** 53–61% of the logit's variance is
+  antisymmetric. It tracks the signed evidence sum (Spearman ρ ≈ −0.7),
+  which carries no hazard information. Only the symmetric part is a weak
+  switch count (ρ = 0.28–0.61 with the number of sign changes). Accuracy is
+  therefore lopsided: 0.62 when the summed evidence is positive, 0.57 when
+  it is negative.
+- **Leaving the plateau:** the antisymmetric share falls below 0.2 at the
+  same checkpoint as accuracy passes 0.72 in 7/10 seeds, and within one
+  epoch in the rest. In final networks it is 0.01, and the logit is a clean
+  switch count (ρ = 0.91; 0.98 with the Bayes hazard).
+
+The plateau is therefore not a cruder hazard strategy. The hazard readout is
+still entangled with the belief axis, and the second step separates the two.
+
 ## 7. Robustness across noise
 
 The two stages hold across noise levels, and the hazard-blind stage changes as

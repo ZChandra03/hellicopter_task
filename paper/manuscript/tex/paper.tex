@@ -225,6 +225,14 @@ In vanilla RNNs, linear steering has no effect. Their hazard code is not capture
 \end{itemize}
 \textbf{Hazard-only training.} The vanilla RNN does not learn hazard on its own (0/10 seeds), but does when trained jointly (10/10). Here, the report objective scaffolds the hazard representation.
 
+The hazard-only GRU learns in two steps: a plateau at about 0.62 accuracy (epochs 2.5–6), then 0.82. The task is symmetric under flipping the sign of all evidence, so a correct hazard readout must be too. We split the hazard logit into a part that is symmetric under this flip and a part that is antisymmetric (\texttt{results/hazard\_plateau/RESULTS.md}).
+
+\begin{itemize}
+\item \textbf{On the plateau (epoch 4, 9 seeds):} 53–61\% of the logit's variance is antisymmetric. It tracks the signed evidence sum (Spearman ρ ≈ −0.7), which carries no hazard information. Only the symmetric part is a weak switch count (ρ = 0.28–0.61 with the number of sign changes). Accuracy is therefore lopsided: 0.62 when the summed evidence is positive, 0.57 when it is negative.
+\item \textbf{Leaving the plateau:} the antisymmetric share falls below 0.2 at the same checkpoint as accuracy passes 0.72 in 7/10 seeds, and within one epoch in the rest. In final networks it is 0.01, and the logit is a clean switch count (ρ = 0.91; 0.98 with the Bayes hazard).
+\end{itemize}
+The plateau is therefore not a cruder hazard strategy. The hazard readout is still entangled with the belief axis, and the second step separates the two.
+
 \subsection{Robustness across noise}
 The two stages hold across noise levels, and the hazard-blind stage changes as predicted (Fig 3; \texttt{results/stage\_order/RESULTS.md}).
 
@@ -261,7 +269,7 @@ The hazard-blind solutions are the easiest good solutions to find.
 \item \textbf{Accuracy.} The last-evidence rule is within 3 points of Bayes at σ = 1 and equal to it at σ = 2.
 \item \textbf{Size.} It needs one dimension and no persistent mode, and gradient descent finds such a direction quickly.
 \item \textbf{Difficulty of the alternative.} Gating needs two things at once: a hazard estimate that persists across items, and a multiplicative interaction between that estimate and the belief update. Neither helps on its own until the other exists. This explains a plateau followed by an abrupt transition, as in staged learning in deep linear and nonlinear networks \citep{saxe2014exact,saxe2019semantic}.
-\item \textbf{Incubation is consistent with this.} The hazard signal grows below the variance threshold before it is used. It may begin as a by-product of integrating evidence: switch counts correlate with hazard. The hazard-only networks that plateau suggest switch counting alone is not the whole story (correlation 0.37).
+\item \textbf{Incubation is consistent with this.} The hazard signal grows below the variance threshold before it is used. It may begin as a by-product of integrating evidence: switch counts correlate with hazard. In hazard-only GRUs the intermediate plateau is a hazard readout still mixed with the signed belief. Leaving the plateau coincides with the readout becoming sign-symmetric. Separating hazard from belief may therefore be the step that the plateau waits on.
 \end{itemize}
 \subsection{What the hazard objective does and does not buy}
 The two control objectives separate \emph{representing} hazard from \emph{using} it.

@@ -37,9 +37,11 @@ The hazard-blind solutions are the easiest good solutions to find.
   2014, 2019).
 - **Incubation is consistent with this.** The hazard signal grows below the
   variance threshold before it is used. It may begin as a by-product of
-  integrating evidence: switch counts correlate with hazard. The hazard-only
-  networks that plateau suggest switch counting alone is not the whole story
-  (correlation 0.37).
+  integrating evidence: switch counts correlate with hazard. In hazard-only
+  GRUs the intermediate plateau is a hazard readout still mixed with the
+  signed belief. Leaving the plateau coincides with the readout becoming
+  sign-symmetric. Separating hazard from belief may therefore be the step
+  that the plateau waits on.
 
 ## What the hazard objective does and does not buy
 
