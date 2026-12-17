@@ -2,3 +2,8 @@
 results/runs/
 results/sweep_logs/
 data_cache/
+
+# analysis summaries and figures ARE tracked (root .gitignore ignores *.png/*.csv)
+!results/**/*.png
+!results/**/*.csv
+!results/**/*.md
