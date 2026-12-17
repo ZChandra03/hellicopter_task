@@ -38,6 +38,8 @@ a = ap.parse_args()
 sk = sigma_key(a.sigma)
 OUT = PAPER / "results" / "figures"
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
+import _style  # noqa: E402
+_style.apply(14)
 cols = {"gru": "#2a7de1", "lstm": "#f07030", "rnn": "#10b090"}
 dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 es = EvalSet(load_split(a.sigma, "val"), dev)
@@ -76,41 +78,41 @@ if np.corrcoef(Z2[:, jh], hz)[0, 1] < 0:
 jb = 2 if jh == 1 else 1
 
 fig = plt.figure(figsize=(14, 7.2))
-gs = fig.add_gridspec(2, 4, hspace=0.42, wspace=0.55)
+gs = fig.add_gridspec(2, 4, hspace=0.45, wspace=0.75)
 kw = dict(s=4, lw=0, rasterized=True)
 ax = fig.add_subplot(gs[0, 0])
 ax.scatter(Z1[:, 0], Z1[:, 1], c=belief, cmap="RdBu_r", vmin=-6, vmax=6, **kw)
-ax.set_title(f"A  stage 1 (epoch {e1:.1f}): belief", loc="left", fontsize=9.5)
+ax.set_title(f"A  stage 1: belief", loc="left", fontsize=_style.fs(9.5))
 ax.set_xlabel(f"PC1 ({f1[0]:.0%})")
 ax.set_ylabel(f"PC2 ({f1[1]:.0%})")
 ax = fig.add_subplot(gs[0, 1])
 sb = ax.scatter(Z2[:, 0], Z2[:, jh], c=belief, cmap="RdBu_r", vmin=-6, vmax=6, **kw)
-plt.colorbar(sb, ax=ax, fraction=0.045, label="Bayes log-odds")
-ax.set_title(f"B  final (epoch {e2:.0f}): belief", loc="left", fontsize=9.5)
+plt.colorbar(sb, ax=ax, fraction=0.045, label="")
+ax.set_title(f"B  final: belief", loc="left", fontsize=_style.fs(9.5))
 ax.set_xlabel(f"PC1 ({f2[0]:.0%})")
 ax.set_ylabel(f"PC{jh + 1} ({f2[jh]:.0%})")
 ax = fig.add_subplot(gs[0, 2])
 sc = ax.scatter(Z2[:, 0], Z2[:, jh], c=hz, cmap="Oranges", vmin=0.1, vmax=0.9, **kw)
-ax.set_title("C  final: Bayes hazard", loc="left", fontsize=9.5)
+ax.set_title("C  final: Bayes hazard", loc="left", fontsize=_style.fs(9.5))
 ax.set_xlabel("PC1")
 ax.set_ylabel(f"PC{jh + 1}")
-plt.colorbar(sc, ax=ax, fraction=0.045, label="E[h]")
+plt.colorbar(sc, ax=ax, fraction=0.045, label="")
 ax = fig.add_subplot(gs[0, 3])
 qs = np.quantile(hz, [0.25, 0.75])
 for m, mk, lab in ((hz <= qs[0], "o", "low hazard (q1)"), (hz >= qs[1], "^", "high hazard (q4)")):
     ax.scatter(Z2[m, 0], Z2[m, jb], c=belief[m], cmap="RdBu_r", vmin=-6, vmax=6, marker=mk, alpha=0.6, **kw)
     ax.scatter([], [], marker=mk, color="gray", s=15, label=lab)
-ax.set_title("D  final, by hazard quartile", loc="left", fontsize=9.5)
+ax.set_title("D  final, by hazard", loc="left", fontsize=_style.fs(9.5))
 ax.set_xlabel("PC1")
 ax.set_ylabel(f"PC{jb + 1}")
-ax.legend(fontsize=7, frameon=False, loc="lower right")
+ax.legend(fontsize=_style.fs(7), frameon=False, loc="lower right")
 for ax in fig.axes:
     ax.grid(alpha=0.15)
 
 ks = np.arange(1, 7)
-for c, (pref, title) in enumerate((("recon_k", "E  held-out reconstruction"),
-                                   ("dec_logodds_k", "F  belief R² from top-k PCs"),
-                                   ("dec_hmean_k", "G  hazard R² from top-k PCs"))):
+for c, (pref, title) in enumerate((("recon_k", "E  reconstruction"),
+                                   ("dec_logodds_k", "F  belief R², top-k"),
+                                   ("dec_hmean_k", "G  hazard R², top-k"))):
     ax = fig.add_subplot(gs[1, c])
     for arch in ["gru", "lstm", "rnn"]:
         for st, ls in (("heuristic", "--"), ("bayesian", "-")):
@@ -120,9 +122,9 @@ for c, (pref, title) in enumerate((("recon_k", "E  held-out reconstruction"),
     ax.set_xticks(ks)
     ax.set_xlabel("number of PCs (k)")
     ax.set_ylim(-0.05, 1.02)
-    ax.set_title(title, loc="left", fontsize=9.5)
+    ax.set_title(title, loc="left", fontsize=_style.fs(9.5))
     ax.grid(alpha=0.15)
-fig.axes[-1].legend(fontsize=6.5, frameon=False, loc="center right")
+fig.axes[-1].legend(fontsize=_style.fs(6.5), frameon=False, loc="center right")
 ax = fig.add_subplot(gs[1, 3])
 for j, arch in enumerate(["gru", "lstm", "rnn"]):
     for i, st in enumerate(("heuristic", "bayesian")):
@@ -132,9 +134,7 @@ for j, arch in enumerate(["gru", "lstm", "rnn"]):
         ax.scatter(np.full(len(v), x), v, s=4, color="k", alpha=0.5, zorder=3)
 ax.set_xticks(range(3))
 ax.set_xticklabels(["GRU", "LSTM", "RNN"])
-ax.set_title("H  participation ratio (light: stage 1)", loc="left", fontsize=9.5)
-fig.suptitle(f"{sk}, joint objective. A–D: {a.arch.upper()} seed {a.seed}, final hidden states; "
-             f"E–H: median over 10 seeds", fontsize=10)
+ax.set_title("H  participation ratio", loc="left", fontsize=_style.fs(9.5))
 fig.savefig(OUT / f"fig4_geometry_{sk}.png", dpi=200, bbox_inches="tight")
 fig.savefig(OUT / f"fig4_geometry_{sk}.pdf", bbox_inches="tight")
 print("wrote", OUT / f"fig4_geometry_{sk}.png")

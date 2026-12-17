@@ -22,6 +22,8 @@ PAPER = Path(__file__).resolve().parents[1]
 R = PAPER / "results"
 OUT = R / "figures"
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
+import _style  # noqa: E402
+_style.apply(15)
 cols = {"gru": "#2a7de1", "lstm": "#f07030", "rnn": "#10b090"}
 archs = ["gru", "lstm", "rnn"]
 T = pd.read_csv(R / "statespace" / "sigma_1" / "stage_table.csv")
@@ -30,9 +32,9 @@ L = pd.read_csv(R / "circuits" / "sigma_1" / "latent_circuits.csv")
 L = L[L.objective == "joint"]
 Dy = pd.read_csv(R / "dynamics" / "sigma_1" / "stage_table.csv")
 ks = [1, 2, 3, 4, 5, 6, 8]
-fig, axes = plt.subplots(1, 4, figsize=(15, 3.8))
-for ax, (pref, title) in zip(axes[:2], (("fd_rep_agree_k", "A  confined to top-k PCs: report"),
-                                        ("fd_haz_agree_k", "B  confined to top-k PCs: hazard head"))):
+fig, axes = plt.subplots(1, 4, figsize=(15, 4.2))
+for ax, (pref, title) in zip(axes[:2], (("fd_rep_agree_k", "A  confined: report"),
+                                        ("fd_haz_agree_k", "B  confined: hazard head"))):
     for arch in archs:
         for st, ls in (("heuristic", "--"), ("bayesian", "-")):
             g = T[(T.arch == arch) & (T.stage == st)]
@@ -43,11 +45,11 @@ for ax, (pref, title) in zip(axes[:2], (("fd_rep_agree_k", "A  confined to top-k
                     label=f"{arch.upper()} {'stage 1' if st == 'heuristic' else 'final'}")
     ax.set_xticks(ks)
     ax.set_xlabel("k (PCs kept)")
-    ax.set_ylabel("agreement with full network")
+    ax.set_ylabel("agreement")
     ax.set_ylim(0.45, 1.01)
     ax.axhline(0.95, color="gray", lw=0.6, ls=":")
-    ax.set_title(title, loc="left", fontsize=9.5)
-axes[0].legend(fontsize=6.5, frameon=False, loc="lower right")
+    ax.set_title(title, loc="left", fontsize=_style.fs(9.5))
+axes[0].legend(fontsize=_style.fs(5.5), frameon=False, loc="lower right")
 ax = axes[2]
 for arch in archs:
     for st, ls in (("heuristic", "--"), ("final", "-")):
@@ -60,7 +62,7 @@ ax.set_xlabel("latent circuit size (units)")
 ax.set_ylabel("report agreement")
 ax.set_ylim(0.45, 1.01)
 ax.axhline(0.95, color="gray", lw=0.6, ls=":")
-ax.set_title("C  latent-circuit fit (dashed: stage 1)", loc="left", fontsize=9.5)
+ax.set_title("C  latent circuits", loc="left", fontsize=_style.fs(9.5))
 ax = axes[3]
 objs = [("joint", "joint"), ("report", "report"), ("lastev_joint", "last-ev.\n+ hazard")]
 for j, (o, lab) in enumerate(objs):
@@ -72,13 +74,11 @@ for j, (o, lab) in enumerate(objs):
                        marker="o" if i else "x", label=(f"{arch.upper()}" if (j == 0 and i == 1) else None))
 ax.axhline(1, color="k", lw=0.5)
 ax.set_xticks(range(len(objs)))
-ax.set_xticklabels([l for _, l in objs], fontsize=8)
-ax.set_ylabel("slowest |λ|, one evidence cycle")
+ax.set_xticklabels([l for _, l in objs], fontsize=_style.fs(8))
+ax.set_ylabel("slowest |λ|")
 ax.set_ylim(0.3, 1.08)
-ax.set_title("D  slow modes (x: stage 1, o: final)", loc="left", fontsize=9.5)
-ax.legend(fontsize=7, frameon=False, loc="lower right")
-fig.suptitle("σ = 1, joint objective: stage 1 is one-dimensional with no persistent mode; "
-             "the final solution needs 3–8 dimensions and gains one |λ| ≈ 1 mode", fontsize=10)
+ax.set_title("D  slow modes", loc="left", fontsize=_style.fs(9.5))
+ax.legend(fontsize=_style.fs(6), frameon=False, loc="lower left")
 fig.tight_layout()
 fig.savefig(OUT / "fig6_size.png", dpi=200)
 fig.savefig(OUT / "fig6_size.pdf")

@@ -28,6 +28,8 @@ PAPER = Path(__file__).resolve().parents[1]
 R = PAPER / "results"
 OUT = R / "figures"
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
+import _style  # noqa: E402
+_style.apply(14)
 cols = {"gru": "#2a7de1", "lstm": "#f07030", "rnn": "#10b090"}
 C_B, C_LEAK = "#c0392b", "#8a8a8a"
 fig = plt.figure(figsize=(14, 6.6))
@@ -65,10 +67,10 @@ for c, arch in enumerate(["gru", "lstm", "rnn"]):
     ax.set_xticks(q)
     ax.set_xticklabels(["q1\nlow", "q2", "q3", "q4\nhigh"])
     ax.set_ylim(-0.45, 0.5)
-    ax.set_title(f"{'ABC'[c]}  {arch.upper()}: retention by hazard (σ = 1)", loc="left", fontsize=9.5)
+    ax.set_title(f"{'ABC'[c]}  {arch.upper()}", loc="left", fontsize=_style.fs(9.5))
     if c == 0:
         ax.set_ylabel("retention of previous belief")
-    ax.legend(fontsize=6.5, frameon=False, loc="lower left")
+    ax.legend(fontsize=_style.fs(5.5), frameon=False, loc="lower left")
 
 # D: patching across sigma
 ax = fig.add_subplot(gs[1, 0:4])
@@ -91,10 +93,10 @@ for s in (1, 2, 3):
     x0 += 0.6
 ax.axhline(0, color="k", lw=0.5)
 ax.set_xticks(xt)
-ax.set_xticklabels(xl, fontsize=7.5)
+ax.set_xticklabels(xl, fontsize=_style.fs(7.5))
 ax.set_ylabel("retention after patching")
-ax.set_title("D  state patching: donor from low-hazard (solid) vs high-hazard (hatched) trials, matched belief",
-             loc="left", fontsize=9.5)
+ax.set_title("D  state patching (solid: low-, hatched: high-hazard donor)",
+             loc="left", fontsize=_style.fs(9.5))
 
 # E: impose hazard
 ax = fig.add_subplot(gs[1, 4:6])
@@ -110,8 +112,8 @@ for arch in ["gru", "lstm"]:
 ax.axhline(0, color="k", lw=0.5)
 ax.set_xlabel("decoded hazard imposed at every step (h*)")
 ax.set_ylabel("retention (all trials)")
-ax.set_title("E  imposing hazard (σ = 1)", loc="left", fontsize=9.5)
-ax.legend(fontsize=7.5, frameon=False)
+ax.set_title("E  imposing hazard", loc="left", fontsize=_style.fs(9.5))
+ax.legend(fontsize=_style.fs(7.5), frameon=False)
 fig.savefig(OUT / "fig5_gating.png", dpi=200, bbox_inches="tight")
 fig.savefig(OUT / "fig5_gating.pdf", bbox_inches="tight")
 print("wrote", OUT / "fig5_gating.png")

@@ -23,6 +23,8 @@ D = pd.read_csv(PAPER / "results" / "stage_order" / "stage_order.csv")
 D = D[D.objective == "joint"]
 OUT = PAPER / "results" / "figures"
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
+import _style  # noqa: E402
+_style.apply(12)
 ev = [("t_integrate", "#2a7de1", "o", "carry-over begins (q1 > 0.1)"),
       ("t_hazard", "#e08a00", "D", "hazard decodable (R² > 0.5)"),
       ("t_gate", "#c0392b", "s", "gating (q4 < −0.2, q1 > 0.05)")]
@@ -47,14 +49,12 @@ for r, s in enumerate(sigmas):
         ax.set_yticks([])
         ax.set_xlim(0, XMAX + 1)
         if r == 0:
-            ax.set_title(arch.upper(), fontsize=11)
+            ax.set_title(arch.upper(), fontsize=_style.fs(11))
         if c == 0:
             ax.set_ylabel(f"σ = {s}\n(seeds)")
         if r == len(sigmas) - 1:
-            ax.set_xlabel("training epoch (open marker: never reached)")
-axes[0, 0].legend(fontsize=7, frameon=False, loc="lower right")
-fig.suptitle("Stage order per run (joint objective): hazard-blind carry-over, hazard representation, gated inversion",
-             fontsize=10)
+            ax.set_xlabel("training epoch")
+axes[0, 0].legend(fontsize=_style.fs(7), frameon=False, loc="lower right")
 fig.tight_layout()
 fig.savefig(OUT / "fig3_stage_order.png", dpi=200)
 fig.savefig(OUT / "fig3_stage_order.pdf")

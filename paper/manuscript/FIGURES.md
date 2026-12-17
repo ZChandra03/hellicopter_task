@@ -34,6 +34,8 @@ For each σ × architecture, every seed is one row with three marked events:
 - hazard becomes decodable (R² > 0.5);
 - gating: q4 < −0.2 while q1 > 0.05.
 
+Open markers at the right edge: event never reached within 30 epochs.
+
 What it shows:
 
 - At σ = 1, GRUs and LSTMs go from last evidence straight to gating, after
@@ -43,7 +45,9 @@ What it shows:
 **Fig 4. Geometry of the two stages.**
 Script: `fig4_geometry.py --sigma 1 --seed 0 --arch gru`.
 
-- **A–C.** Final hidden states of one GRU on the top PCs. Stage 1 is a belief
+- **A–C.** Final hidden states of one GRU (seed 0; stage 1 at epoch 5.5,
+  final at epoch 30) on the top PCs, coloured by Bayesian log-odds (A, B) and
+  posterior hazard E[h] (C). Stage 1 is a belief
   line (69% of variance on PC1). The final network adds a hazard axis (PC2),
   and belief fans out from it.
 - **D.** The same final states split into low- and high-hazard quartiles: the

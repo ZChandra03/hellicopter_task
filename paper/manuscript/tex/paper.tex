@@ -531,12 +531,12 @@ PyTorch, on a single GTX 1070 GPU. The code is in \texttt{paper/src/helitask} an
 
 \begin{figure}[p]\centering
 \includegraphics[width=\textwidth]{figures/fig3_stage_order.pdf}
-\caption{\textbf{Stage order per run.} For each σ × architecture, every seed is one row with three marked events: carry-over begins (q1 > 0.1); hazard becomes decodable (R² > 0.5); gating: q4 < −0.2 while q1 > 0.05. What it shows: At σ = 1, GRUs and LSTMs go from last evidence straight to gating, after hazard has become decodable. At σ = 2, and in vanilla RNNs, hazard-blind carry-over comes first.}\label{fig:3}
+\caption{\textbf{Stage order per run.} For each σ × architecture, every seed is one row with three marked events: carry-over begins (q1 > 0.1); hazard becomes decodable (R² > 0.5); gating: q4 < −0.2 while q1 > 0.05. Open markers at the right edge: event never reached within 30 epochs. What it shows: At σ = 1, GRUs and LSTMs go from last evidence straight to gating, after hazard has become decodable. At σ = 2, and in vanilla RNNs, hazard-blind carry-over comes first.}\label{fig:3}
 \end{figure}
 
 \begin{figure}[p]\centering
 \includegraphics[width=\textwidth]{figures/fig4_geometry_sigma_1.pdf}
-\caption{\textbf{Geometry of the two stages.} \textbf{A–C.} Final hidden states of one GRU on the top PCs. Stage 1 is a belief line (69\% of variance on PC1). The final network adds a hazard axis (PC2), and belief fans out from it. \textbf{D.} The same final states split into low- and high-hazard quartiles: the belief fan reverses orientation at high hazard. \textbf{E–H.} Medians over 10 seeds per architecture: held-out reconstruction from the top-k PCs; belief R² and hazard R² from the top-k PCs; participation ratio. In final LSTMs and RNNs, belief needs 4–6 PCs: it lives in a low-variance direction.}\label{fig:4}
+\caption{\textbf{Geometry of the two stages.} \textbf{A–C.} Final hidden states of one GRU (seed 0; stage 1 at epoch 5.5, final at epoch 30) on the top PCs, coloured by Bayesian log-odds (A, B) and posterior hazard E[h] (C). Stage 1 is a belief line (69\% of variance on PC1). The final network adds a hazard axis (PC2), and belief fans out from it. \textbf{D.} The same final states split into low- and high-hazard quartiles: the belief fan reverses orientation at high hazard. \textbf{E–H.} Medians over 10 seeds per architecture: held-out reconstruction from the top-k PCs; belief R² and hazard R² from the top-k PCs; participation ratio. In final LSTMs and RNNs, belief needs 4–6 PCs: it lives in a low-variance direction.}\label{fig:4}
 \end{figure}
 
 \begin{figure}[p]\centering

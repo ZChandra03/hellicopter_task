@@ -26,6 +26,8 @@ a = ap.parse_args()
 sk = sigma_key(a.sigma)
 OUT = PAPER / "results" / "figures"
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
+import _style  # noqa: E402
+_style.apply(12)
 cols = {"gru": "#2a7de1", "lstm": "#f07030", "rnn": "#10b090"}
 A = pd.read_csv(PAPER / "results" / "statespace" / sk / "aligned_joint.csv")
 A["bin"] = (A.rel_epoch * 2).round() / 2
@@ -33,12 +35,12 @@ A = A[(A.bin >= -6) & (A.bin <= 12)]
 dyn_path = PAPER / "results" / "dynamics" / sk / "dynamics_all.csv"
 Dy = pd.read_csv(dyn_path) if dyn_path.exists() else None
 panels = [
-    ("dec_hmean_full", "A  incubation: hazard R², full state", (0, 1)),
-    ("dec_hmean_k2", "B  promotion: hazard R², top-2 PCs", (0, 1)),
-    ("var_outside_ref2", "C  variance outside the stage-1 plane", (0, 1)),
-    ("angles_fin3_mean", "D  angle of top-3 subspace to final (°)", (0, 80)),
-    ("cycle_lam1", "E  slowest |λ| of one evidence cycle", (0, 1.1)),
-    ("net_retain_rel_q4", "F  gating: retention at high hazard (q4)", (-0.45, 0.1)),
+    ("dec_hmean_full", "A  hazard R², full state", (0, 1)),
+    ("dec_hmean_k2", "B  hazard R², top-2 PCs", (0, 1)),
+    ("var_outside_ref2", "C  variance off stage-1 plane", (0, 1)),
+    ("angles_fin3_mean", "D  angle to final subspace (°)", (0, 80)),
+    ("cycle_lam1", "E  slowest |λ|, evidence cycle", (0, 1.1)),
+    ("net_retain_rel_q4", "F  retention, high hazard (q4)", (-0.45, 0.1)),
 ]
 fig, axes = plt.subplots(2, 3, figsize=(12, 6.5), sharex=True)
 for ax, (m, title, yl) in zip(axes.flat, panels):
@@ -59,13 +61,12 @@ for ax, (m, title, yl) in zip(axes.flat, panels):
         ax.axhline(0, color="k", lw=0.5)
     ax.axvline(0, color="gray", ls="--", lw=0.8)
     ax.set_ylim(*yl)
-    ax.set_title(title, loc="left", fontsize=9.5)
+    ax.set_title(title, loc="left", fontsize=_style.fs(9.5))
     ax.grid(alpha=0.15)
 for ax in axes[1]:
     ax.set_xlabel("epochs from hazard-accuracy t50")
-axes[0, 0].legend(fontsize=8, frameon=False)
-axes[1, 2].legend(fontsize=8, frameon=False, loc="lower left")
-fig.suptitle(f"{sk}, joint objective: formation of the hazard-gated solution (median, IQR across seeds)", fontsize=10)
+axes[0, 0].legend(fontsize=_style.fs(8), frameon=False)
+axes[1, 2].legend(fontsize=_style.fs(8), frameon=False, loc="lower left")
 fig.tight_layout()
 fig.savefig(OUT / f"fig7_formation_{sk}.png", dpi=200)
 fig.savefig(OUT / f"fig7_formation_{sk}.pdf")
