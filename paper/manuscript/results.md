@@ -170,13 +170,19 @@ scaffolds the hazard representation.
 
 ## 7. Robustness across noise
 
-*(σ = 3 state-space analysis in progress.)*
+The two stages hold across noise levels, and the hazard-blind stage changes as
+predicted (Fig 3; `results/stage_order/RESULTS.md`).
 
-- **σ = 2.** The same two stages appear. GRU and LSTM final q1/q4 are
-  +0.30/−0.33 and +0.29/−0.33. The vanilla RNN gates only partially
-  (q1/q4 +0.18/−0.16).
-- **σ = 3.** Hazard prediction is essentially impossible: Bayes reaches only
-  0.55 and the networks stay at chance. Even so, the report integrates
-  (prior weight about 0.5), and state patching still flips the sign of
-  retention, more strongly than the Bayesian reference (GRU −0.17 vs −0.09
-  for high-hazard donors).
+- **σ = 2.** Hazard-blind carry-over (q1 > 0.1) comes 2–17 epochs before gated
+  inversion in every architecture: GRU at epochs 4.75 → 9.5 (10/10 seeds), LSTM
+  4.25 → 6.75 (8/10), RNN 3.25 → 21 (8/8 that invert). Final GRU and LSTM q1/q4
+  are +0.30/−0.33 and +0.29/−0.33. The vanilla RNN gates only partly
+  (+0.18/−0.16), and only 5/10 RNNs reach hazard R² > 0.5.
+- **σ = 3.** Hazard prediction is close to impossible: Bayes reaches 0.55 and
+  the networks stay at chance. Final full-state hazard R² is 0.31 (GRU), 0.26
+  (LSTM) and 0.04 (RNN), with none of it in the top-2 PCs. Still, networks
+  integrate from about epoch 13, and their final high-hazard retention is
+  negative: −0.16 for GRU and LSTM, −0.11 for RNN. State patching flips the
+  sign of retention, more strongly than the Bayesian reference (GRU −0.17 vs
+  −0.09 for high-hazard donors). A weak hazard trace outside the leading
+  dimensions is therefore enough to gate.
