@@ -186,7 +186,8 @@ def main():
             ax.grid(alpha=0.2)
         for ax in axes[1]:
             ax.set_xlabel("epoch (symlog)")
-        axes[0, 0].legend(fontsize=8, frameon=False)
+        handles = {l: h for ax in axes.flat for h, l in zip(*ax.get_legend_handles_labels())}
+        fig.legend(handles.values(), handles.keys(), loc="upper right", fontsize=8, frameon=False, ncol=4)
         fig.suptitle(f"{arch.upper()}  {sk}: learning curves (thin = seeds, thick = median)")
         fig.tight_layout()
         fig.savefig(out / f"curves_{arch}.png", dpi=130)
