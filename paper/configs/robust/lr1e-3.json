@@ -1,0 +1,1 @@
+{"train": {"lr": 0.001, "epochs": 30, "out_root": "results/runs_robust/lr1e-3"}}

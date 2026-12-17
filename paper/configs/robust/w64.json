@@ -1,0 +1,1 @@
+{"train": {"n_rnn": 64, "epochs": 30, "out_root": "results/runs_robust/w64"}}

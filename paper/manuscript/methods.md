@@ -97,7 +97,9 @@ is correct on 33% of trials, by construction below chance.
     z ≈ a·λ_K + b·π_K.
 
   The prior weight is b/a. It is 0 for the last-evidence heuristic and 1 for
-  the Bayesian observer.
+  the Bayesian observer. A fixed-leak integrator also gives intermediate
+  values, so the prior weight cannot identify hazard use. Hazard use is
+  identified by the quartile retention (below).
 
 ## Transition timing
 
@@ -156,6 +158,64 @@ validation trial: h for the RNN and GRU, [h, c] for the LSTM.
     epoch 1.
   - Bayesian stage: the final checkpoint.
   - Comparisons between stages are paired across seeds (Wilcoxon).
+
+## Stage order
+
+For each run, three event times are defined on the 39 state-space
+checkpoints. Each is the first checkpoint at which the condition holds at that
+checkpoint and the next one.
+
+- **t_integrate:** q1 retention > 0.1, i.e. some belief is carried over.
+- **t_hazard:** hazard R² from the full state > 0.5.
+- **t_invert:** q4 retention < −0.2. This is outside the range of any
+  hazard-blind integrator (largest q4 for fixed leaks: +0.24 to +0.32), and
+  below the about −0.1 seen in some early vanilla RNNs and LSTMs.
+
+The order of events is tested across seeds with paired Wilcoxon tests on the
+differences, using runs that reach both events.
+
+## Causal tests
+
+Interventions use 2,000 training trials and 60,000 sampled states.
+
+- **Encoding axes.** Centred states are regressed on centred targets by least
+  squares. The rows of the coefficient matrix span the subspace in which each
+  target is written.
+  - Hazard targets: E[h], E[h]², SD[h].
+  - Belief targets: L, |L|, p − 0.5.
+- **Clamping.** After every update, the component of the state in a subspace
+  is replaced by its time-specific mean.
+- **Control subspaces** for clamping:
+  - three random 3-D subspaces within the top 10 PCs;
+  - three random 3-D subspaces orthogonal to both the hazard and belief
+    subspaces.
+- **Imposing hazard.** After every update the state is moved along the
+  univariate hazard encoding axis until a ridge hazard decoder reads h*. We
+  use h* ∈ {0.2, 0.35, 0.5, 0.65, 0.8}. The reference is a Bayesian observer
+  given the fixed hazard h*.
+- **State patching.**
+  1. The state just before the last sample (timestep T − 2) of each recipient
+     trial is replaced by the state of a donor trial with matched Bayesian
+     belief L_{K−1} (tolerance 0.25; median |ΔL| 0.12). Donors come from the
+     lowest or the highest quartile of Bayesian hazard, or the trial itself
+     as a control.
+  2. The network then processes the last sample.
+  3. Retention is computed over all recipients (one bin).
+  4. The reference is the Bayesian update of the recipient's belief with the
+     donor's hazard posterior.
+
+## Training-regime robustness
+
+Three seeds per architecture (joint objective, σ = 1) were trained with each
+of four changes to the base setting:
+
+- learning rate 10⁻³ (30 epochs);
+- learning rate 10⁻⁴ (60 epochs);
+- 64 hidden units;
+- 256 hidden units.
+
+They were analysed with the same pipeline. For the learning-rate variants,
+event times are also given in epochs scaled by lr/3·10⁻⁴.
 
 ## Latent circuits
 
