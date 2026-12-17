@@ -136,7 +136,7 @@ Script: `scripts/causal_patch.py`. Outputs: `patch_<stage>_<objective>.csv`.
 1. For every validation trial A, take the full state just before the last
    item.
 2. Replace it with the state of a donor trial B. B is chosen to carry nearly
-   the same Bayes belief L_{K−1} (median |ΔL| < 0.1), but a hazard estimate
+   the same Bayes belief L_{K−1} (median |ΔL| = 0.12; tolerance 0.25), but a hazard estimate
    from the lowest or the highest quartile.
 3. Present A's last item and measure retention of A's previous belief.
 
