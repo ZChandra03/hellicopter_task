@@ -25,7 +25,10 @@ CITE = [  # (regex on a citation fragment, bib key)
     (r"Sussillo", "sussillo2013opening"), (r"Mante", "mante2013context"),
     (r"Mastrogiuseppe", "mastrogiuseppe2018linking"), (r"Dubreuil", "dubreuil2022role"),
     (r"Langdon", "langdon2025latent"), (r"Kornblith", "kornblith2019similarity"),
-    (r"Geiger", "geiger2021causal"),
+    (r"Geiger", "geiger2021causal"), (r"Foucault", "foucault2021gated"), (r"Zhang", "zhang2026saddle"),
+    (r"Haputhanthri", "haputhanthri2025memory"), (r"Dinc", "dinc2025ghost"), (r"Ger & Barak", "ger2025closed"),
+    (r"^Barak 2017", "barak2017recurrent"), (r"Rivkind", "rivkind2017local"), (r"Schuessler", "schuessler2020interplay"),
+    (r"Molano", "molanomazon2023recurrent"), (r"Hocker", "hocker2025compositional"),
 ]
 
 
@@ -42,7 +45,7 @@ def keys_for(fragment):
     return out
 
 
-AUTH = r"(?:Adams|Wilson|Glaze|Piet|Orhan|Schaeffer|Sussillo|Mante|Mastrogiuseppe|Dubreuil|Langdon|Kornblith|Geiger|Saxe)"
+AUTH = r"(?:Adams|Wilson|Glaze|Piet|Orhan|Schaeffer|Sussillo|Mante|Mastrogiuseppe|Dubreuil|Langdon|Kornblith|Geiger|Saxe|Foucault|Zhang|Haputhanthri|Dinc|Ger|Barak|Rivkind|Schuessler|Molano|Hocker)"
 
 
 def cite_paren(m):

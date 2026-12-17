@@ -33,11 +33,27 @@ systems:
   2022);
 - latent-circuit models (Langdon & Engel 2025).
 
+The closest prior work trained small gated RNNs to predict sequences
+generated with change points (Foucault & Meyniel 2021). Those networks
+approached the optimal predictor and adapted their effective learning rate to
+volatility without any change in weights. That study, like most
+reverse-engineering work, analysed networks at the end of training.
+
 Separately, work on learning dynamics shows that networks often learn in
-stages, with long plateaus separated by abrupt transitions (Saxe et al.
-2014, 2019). Few studies connect the two: how does the
-low-dimensional structure behind a near-optimal solution form during
-training, and what does the network compute along the way?
+stages, with long plateaus separated by abrupt transitions:
+
+- in deep linear and nonlinear networks, through saddle-to-saddle dynamics
+  that add one effective unit or rank at a time (Saxe et al. 2014, 2019;
+  Zhang, Saxe & Latham 2026);
+- in RNNs, where abrupt transitions follow a slow search phase and coincide
+  with a sudden reorganisation of phase-space geometry (Haputhanthri et al.
+  2025; Dinc et al. 2025; Ger & Barak 2025).
+
+It has been argued that reverse engineering networks *during* training could
+link their solutions to learning (Barak 2017). Few studies have done this for
+an inference task with a normative solution: how does the low-dimensional
+structure behind a near-optimal solution form during training, and what does
+the network compute along the way?
 
 We study this question in a change-point task with an unknown,
 trial-specific hazard rate.
