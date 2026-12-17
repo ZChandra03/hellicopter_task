@@ -41,16 +41,20 @@ What it shows:
 - At σ = 2, and in vanilla RNNs, hazard-blind carry-over comes first.
 
 **Fig 4. Geometry of the two stages.**
-Script: `plot_stage_geometry.py --seed 0`; output in
-`results/statespace/sigma_1/stage_geometry_seed0.png`.
-Final hidden states on the top PCs, coloured by Bayes belief and by hazard:
+Script: `fig4_geometry.py --sigma 1 --seed 0 --arch gru`.
 
-- stage 1 is a belief line;
-- stage 2 is a hazard arc with a belief fan that collapses and crosses at
-  high hazard.
+- **A–C.** Final hidden states of one GRU on the top PCs. Stage 1 is a belief
+  line (69% of variance on PC1). The final network adds a hazard axis (PC2),
+  and belief fans out from it.
+- **D.** The same final states split into low- and high-hazard quartiles: the
+  belief fan reverses orientation at high hazard.
+- **E–H.** Medians over 10 seeds per architecture:
+  - held-out reconstruction from the top-k PCs;
+  - belief R² and hazard R² from the top-k PCs;
+  - participation ratio.
 
-To do: add held-out reconstruction and top-k decoding insets, from
-`stage_profiles_joint.png`.
+  In final LSTMs and RNNs, belief needs 4–6 PCs: it lives in a low-variance
+  direction.
 
 **Fig 5. Hazard gating, behaviourally and causally.**
 Script: `fig5_gating.py`.
@@ -63,17 +67,18 @@ Script: `fig5_gating.py`.
 - **E.** Imposing a decoded hazard h* (GRU and LSTM) vs an observer that is
   told h*.
 
-**Fig 6. Functional size of each stage.**
-Script: `analyze_circuits.py`; output in
-`results/circuits/sigma_1/circuit_size_joint.png`.
-Latent-circuit fidelity as a function of circuit size k:
+**Fig 6. Functional size and dynamics.**
+Script: `fig6_size.py`.
 
-- stage 1 needs 1 unit;
-- final GRUs need 3–4 units;
-- LSTMs and RNNs need about 6, which comes with the caveat about the
-  low-variance belief direction.
-
-To do: add the confined-rollout functional dimension.
+- **A–B.** Agreement of the report and hazard heads with the full network when
+  the state is confined to its top-k PCs at every step. Stage 1 needs 1 PC
+  (GRU) or 2 PCs (LSTM). Final networks need 4 (GRU), about 6 (LSTM) and 8
+  (RNN).
+- **C.** Latent-circuit fits with 5 seeds: stage 1 needs 1 unit; final GRUs
+  need 3–4 units.
+- **D.** Slowest |λ| of the zero-evidence cycle map. It is 0.5–0.9 in stage 1,
+  and about 1 in final joint and `lastev_joint` networks (the hazard memory).
+  Report-only GRUs reach 0.95; report-only LSTMs and RNNs reach 0.6–0.85.
 
 **Fig 7. Formation of the gated solution.**
 Script: `fig7_formation.py --sigma 1`.
