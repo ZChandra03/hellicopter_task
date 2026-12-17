@@ -36,7 +36,7 @@ def _corr(a, b) -> float:
 
 
 @torch.no_grad()
-def evaluate(model, es: EvalSet, batch_size: int = 2000) -> dict[str, float]:
+def evaluate(model, es: EvalSet, batch_size: int = 250) -> dict[str, float]:
     was_training = model.training
     model.eval()
     reps, hazs = [], []
@@ -88,7 +88,7 @@ def baseline_metrics(es: EvalSet) -> dict[str, float]:
 
 
 @torch.no_grad()
-def hidden_at_evidence(model, es: EvalSet, full_state: bool = False, batch_size: int = 2000) -> np.ndarray:
+def hidden_at_evidence(model, es: EvalSet, full_state: bool = False, batch_size: int = 250) -> np.ndarray:
     """Hidden states right after each evidence item: (N, K, n). ``full_state``
     returns [h, c] for LSTM (slower explicit stepping)."""
     model.eval()
