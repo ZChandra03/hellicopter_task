@@ -1,0 +1,25 @@
+{
+  "final_step": 14400,
+  "n_checkpoints": 268,
+  "wall_s": 54.38182854652405,
+  "final": {
+    "step": 14400,
+    "epoch": 60.0,
+    "train_loss": 0.3526599884033203,
+    "wall_s": 54.33895134925842,
+    "val_bce_rep_true": 0.3250260353088379,
+    "val_bce_rep_lastev": 0.22270821034908295,
+    "val_bce_haz": 0.3938479721546173,
+    "acc_report": 0.854,
+    "acc_predict": 0.828,
+    "agree_lastev": 0.9113333333333333,
+    "agree_bayes_report": 0.9653333333333334,
+    "agree_bayes_predict": 0.9546666666666667,
+    "acc_report_conflict": 0.33070866141732286,
+    "acc_report_ambiguous": 0.6558441558441559,
+    "bayes_override_rate": 0.8403361344537815,
+    "corr_rep_bayes_logodds": 0.9818495696520617,
+    "corr_haz_bayes_hmean": 0.9536312328470775,
+    "corr_haz_true_hazard": 0.8054867681532291
+  }
+}

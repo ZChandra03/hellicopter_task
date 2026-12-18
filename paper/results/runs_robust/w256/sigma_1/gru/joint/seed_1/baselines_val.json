@@ -1,0 +1,8 @@
+{
+  "bayes_acc_report": 0.8633333333333333,
+  "bayes_acc_predict": 0.8213333333333334,
+  "lastev_acc_report": 0.8306666666666667,
+  "bayes_acc_report_conflict": 0.33070866141732286,
+  "n_conflict": 254,
+  "n_bayes_vs_lastev": 119
+}

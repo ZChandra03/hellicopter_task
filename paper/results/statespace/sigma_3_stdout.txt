@@ -1,0 +1,158 @@
+120 runs with statespace
+arch    objective           metric  n  heur_med  heur_q25  heur_q75  bayes_med  bayes_q25  bayes_q75  delta_med  wilcoxon_p
+ gru       hazard            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+ gru       hazard          pr_full 10     1.289     1.282     1.295      3.297      3.199      3.359      2.012       0.002
+ gru       hazard         recon_k1 10     0.984     0.984     0.985      0.595      0.578      0.632     -0.388       0.002
+ gru       hazard         recon_k2 10     0.992     0.992     0.993      0.857      0.838      0.871     -0.135       0.002
+ gru       hazard         recon_k3 10     0.997     0.997     0.997      0.957      0.947      0.964     -0.039       0.002
+ gru       hazard   dec_logodds_k2 10     0.830     0.830     0.830      0.736      0.595      0.818     -0.095       0.027
+ gru       hazard   dec_logodds_k3 10     0.830     0.830     0.831      0.789      0.754      0.832     -0.041       0.084
+ gru       hazard     dec_hmean_k2 10    -0.000    -0.001     0.000      0.019      0.007      0.026      0.020       0.002
+ gru       hazard   dec_hmean_full 10     0.023     0.019     0.025      0.155      0.141      0.168      0.131       0.002
+ gru       hazard   dec_prior_full 10     0.404     0.372     0.441      0.504      0.495      0.531      0.102       0.004
+ gru       hazard         fdim_rep  8     1.000     1.000     2.000      4.000      4.000      6.500      3.000       0.016
+ gru       hazard         fdim_haz  9     1.000     1.000     5.000      6.000      6.000      6.000      5.000       0.031
+ gru       hazard net_gating_index 10    -0.002    -0.004     0.005      0.377      0.144      0.521      0.383       0.006
+ gru        joint            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+ gru        joint          pr_full 10     1.249     1.233     1.264      3.644      3.465      3.895      2.419       0.002
+ gru        joint         recon_k1 10     0.987     0.987     0.988      0.518      0.490      0.558     -0.469       0.002
+ gru        joint         recon_k2 10     0.994     0.994     0.995      0.826      0.814      0.841     -0.169       0.002
+ gru        joint         recon_k3 10     0.998     0.997     0.998      0.904      0.900      0.920     -0.094       0.002
+ gru        joint   dec_logodds_k2 10     0.830     0.830     0.831      0.790      0.665      0.827     -0.039       0.084
+ gru        joint   dec_logodds_k3 10     0.831     0.830     0.831      0.911      0.901      0.920      0.081       0.010
+ gru        joint     dec_hmean_k2 10    -0.001    -0.001    -0.000      0.021      0.008      0.041      0.021       0.002
+ gru        joint   dec_hmean_full 10     0.024     0.018     0.030      0.306      0.277      0.342      0.282       0.002
+ gru        joint   dec_prior_full 10     0.428     0.390     0.453      0.768      0.740      0.786      0.332       0.002
+ gru        joint         fdim_rep 10     1.000     1.000     1.000      6.000      6.000      6.000      5.000       0.002
+ gru        joint         fdim_haz  5     2.000     1.000     5.000      8.000      8.000      8.000      6.000       0.062
+ gru        joint net_gating_index 10    -0.000    -0.001     0.000      0.267      0.235      0.310      0.266       0.002
+ gru lastev_joint            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+ gru lastev_joint          pr_full 10     2.080     2.048     2.113      2.054      2.032      2.150     -0.007       0.846
+ gru lastev_joint         recon_k1 10     0.864     0.857     0.880      0.918      0.912      0.930      0.051       0.002
+ gru lastev_joint         recon_k2 10     0.990     0.989     0.990      0.963      0.959      0.964     -0.027       0.002
+ gru lastev_joint         recon_k3 10     0.997     0.996     0.997      0.974      0.972      0.975     -0.023       0.002
+ gru lastev_joint   dec_logodds_k2 10     0.822     0.822     0.822      0.764      0.762      0.771     -0.058       0.002
+ gru lastev_joint   dec_logodds_k3 10     0.838     0.829     0.851      0.808      0.802      0.815     -0.036       0.027
+ gru lastev_joint     dec_hmean_k2 10     0.001     0.000     0.001      0.004      0.004      0.005      0.003       0.004
+ gru lastev_joint   dec_hmean_full 10     0.204     0.164     0.223      0.407      0.327      0.471      0.193       0.002
+ gru lastev_joint   dec_prior_full 10     0.719     0.678     0.734      0.738      0.715      0.758      0.026       0.160
+ gru lastev_joint         fdim_rep 10     1.000     1.000     1.000      1.000      1.000      1.000      0.000         NaN
+ gru lastev_joint         fdim_haz  0     1.000     1.000     3.000        NaN        NaN        NaN        NaN         NaN
+ gru lastev_joint net_gating_index 10    -0.000    -0.001    -0.000     -0.001     -0.001     -0.000     -0.000       0.432
+ gru       report            epoch 10     5.750     5.125     7.250     30.000     30.000     30.000     24.250       0.002
+ gru       report          pr_full 10     1.905     1.665     1.941      3.446      3.394      3.496      1.581       0.002
+ gru       report         recon_k1 10     0.922     0.897     0.959      0.570      0.542      0.592     -0.361       0.002
+ gru       report         recon_k2 10     0.990     0.988     0.991      0.856      0.852      0.878     -0.128       0.002
+ gru       report         recon_k3 10     0.996     0.995     0.996      0.955      0.953      0.962     -0.041       0.002
+ gru       report   dec_logodds_k2 10     0.850     0.843     0.860      0.779      0.736      0.882     -0.060       0.105
+ gru       report   dec_logodds_k3 10     0.912     0.881     0.917      0.912      0.902      0.914     -0.001       0.557
+ gru       report     dec_hmean_k2 10    -0.002    -0.002    -0.002     -0.003     -0.003     -0.002     -0.001       0.105
+ gru       report   dec_hmean_full 10     0.066     0.053     0.087      0.196      0.187      0.220      0.126       0.002
+ gru       report   dec_prior_full 10     0.518     0.502     0.538      0.712      0.694      0.736      0.199       0.002
+ gru       report         fdim_rep 10     1.000     1.000     1.000      4.000      4.000      4.000      3.000       0.002
+ gru       report         fdim_haz  9     3.000     1.000     3.000      6.000      4.000      6.000      3.000       0.047
+ gru       report net_gating_index 10     0.025     0.011     0.035      0.264      0.224      0.280      0.230       0.002
+lstm       hazard            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+lstm       hazard          pr_full 10     1.305     1.287     1.317      1.306      1.067      2.362     -0.001       0.492
+lstm       hazard         recon_k1 10     0.979     0.978     0.981      0.829      0.607      0.939     -0.148       0.002
+lstm       hazard         recon_k2 10     0.992     0.991     0.992      0.972      0.915      0.985     -0.019       0.002
+lstm       hazard         recon_k3 10     0.997     0.997     0.998      0.987      0.957      0.995     -0.009       0.002
+lstm       hazard   dec_logodds_k2 10     0.830     0.829     0.830      0.732      0.675      0.818     -0.098       0.004
+lstm       hazard   dec_logodds_k3 10     0.830     0.830     0.830      0.833      0.780      0.841      0.003       0.846
+lstm       hazard     dec_hmean_k2 10    -0.000    -0.001     0.001      0.002     -0.000      0.009      0.003       0.049
+lstm       hazard   dec_hmean_full 10     0.033     0.032     0.035      0.071      0.051      0.081      0.040       0.375
+lstm       hazard   dec_prior_full 10     0.450     0.433     0.452      0.441      0.416      0.479     -0.004       1.000
+lstm       hazard         fdim_rep  9     1.500     1.000     2.000      3.000      1.000      6.000      1.000       0.094
+lstm       hazard         fdim_haz  6     2.000     1.000     2.750      4.000      1.250      7.500      2.500       0.500
+lstm       hazard net_gating_index 10    -0.005    -0.022     0.000      0.035     -0.003      0.106      0.050       0.193
+lstm        joint            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+lstm        joint          pr_full 10     1.360     1.338     1.433      3.305      2.987      3.545      1.915       0.006
+lstm        joint         recon_k1 10     0.961     0.952     0.967      0.525      0.494      0.552     -0.431       0.002
+lstm        joint         recon_k2 10     0.992     0.992     0.993      0.837      0.815      0.869     -0.156       0.002
+lstm        joint         recon_k3 10     0.996     0.996     0.997      0.945      0.931      0.953     -0.052       0.002
+lstm        joint   dec_logodds_k2 10     0.835     0.832     0.836      0.472      0.354      0.705     -0.360       0.004
+lstm        joint   dec_logodds_k3 10     0.878     0.845     0.902      0.854      0.826      0.912     -0.013       0.492
+lstm        joint     dec_hmean_k2 10    -0.001    -0.001    -0.001      0.028      0.009      0.038      0.029       0.002
+lstm        joint   dec_hmean_full 10     0.040     0.038     0.040      0.262      0.240      0.302      0.224       0.002
+lstm        joint   dec_prior_full 10     0.481     0.476     0.484      0.706      0.698      0.720      0.230       0.002
+lstm        joint         fdim_rep 10     1.000     1.000     1.000      4.000      4.000      4.000      3.000       0.002
+lstm        joint         fdim_haz  0     1.000     1.000     1.750        NaN        NaN        NaN        NaN         NaN
+lstm        joint net_gating_index 10     0.001     0.001     0.003      0.251      0.222      0.293      0.250       0.002
+lstm lastev_joint            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+lstm lastev_joint          pr_full 10     1.404     1.398     1.475      3.136      2.980      3.270      1.716       0.002
+lstm lastev_joint         recon_k1 10     0.620     0.576     0.626      0.687      0.645      0.708      0.080       0.020
+lstm lastev_joint         recon_k2 10     0.987     0.987     0.988      0.950      0.938      0.958     -0.037       0.002
+lstm lastev_joint         recon_k3 10     0.995     0.994     0.995      0.986      0.984      0.987     -0.009       0.002
+lstm lastev_joint   dec_logodds_k2 10     0.828     0.821     0.839      0.807      0.799      0.808     -0.028       0.027
+lstm lastev_joint   dec_logodds_k3 10     0.840     0.839     0.844      0.828      0.816      0.841     -0.013       0.084
+lstm lastev_joint     dec_hmean_k2 10    -0.000    -0.000     0.000     -0.002     -0.002     -0.002     -0.002       0.049
+lstm lastev_joint   dec_hmean_full 10     0.083     0.078     0.091      0.125      0.116      0.145      0.044       0.002
+lstm lastev_joint   dec_prior_full 10     0.588     0.574     0.596      0.551      0.542      0.564     -0.031       0.160
+lstm lastev_joint         fdim_rep 10     2.000     2.000     2.000      2.000      2.000      2.000      0.000       0.500
+lstm lastev_joint         fdim_haz  0     1.000     1.000     1.000        NaN        NaN        NaN        NaN         NaN
+lstm lastev_joint net_gating_index 10     0.001     0.001     0.001      0.001     -0.000      0.001     -0.000       0.770
+lstm       report            epoch 10     7.500     7.500     8.375     30.000     30.000     30.000     22.500       0.002
+lstm       report          pr_full 10     2.382     2.093     2.611      3.658      3.541      3.716      1.121       0.002
+lstm       report         recon_k1 10     0.809     0.759     0.862      0.535      0.502      0.570     -0.264       0.002
+lstm       report         recon_k2 10     0.955     0.940     0.977      0.833      0.819      0.849     -0.117       0.002
+lstm       report         recon_k3 10     0.992     0.990     0.994      0.947      0.941      0.957     -0.043       0.002
+lstm       report   dec_logodds_k2 10     0.848     0.837     0.868      0.830      0.668      0.869     -0.038       0.160
+lstm       report   dec_logodds_k3 10     0.908     0.901     0.911      0.898      0.884      0.905     -0.011       0.037
+lstm       report     dec_hmean_k2 10    -0.001    -0.001    -0.000      0.000     -0.001      0.001      0.002       0.193
+lstm       report   dec_hmean_full 10     0.089     0.067     0.109      0.187      0.176      0.213      0.100       0.002
+lstm       report   dec_prior_full 10     0.511     0.501     0.558      0.655      0.639      0.676      0.155       0.002
+lstm       report         fdim_rep 10     1.000     1.000     2.000      4.000      4.000      4.000      3.000       0.002
+lstm       report         fdim_haz 10     2.000     1.000     3.750      6.000      4.500      7.500      3.500       0.002
+lstm       report net_gating_index 10     0.029     0.020     0.037      0.250      0.229      0.272      0.227       0.002
+ rnn       hazard            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+ rnn       hazard          pr_full 10     1.943     1.888     2.006      1.647      1.606      1.721     -0.302       0.002
+ rnn       hazard         recon_k1 10     0.995     0.995     0.996      0.996      0.996      0.997      0.000       0.064
+ rnn       hazard         recon_k2 10     0.999     0.999     0.999      0.999      0.998      0.999     -0.000       0.193
+ rnn       hazard         recon_k3 10     1.000     1.000     1.000      1.000      1.000      1.000      0.000       0.002
+ rnn       hazard   dec_logodds_k2 10     0.828     0.828     0.828      0.828      0.828      0.829      0.000       0.432
+ rnn       hazard   dec_logodds_k3 10     0.829     0.828     0.829      0.829      0.829      0.830      0.001       0.064
+ rnn       hazard     dec_hmean_k2 10    -0.001    -0.001    -0.000     -0.000     -0.001      0.000      0.000       0.557
+ rnn       hazard   dec_hmean_full 10     0.001     0.000     0.001      0.000     -0.000      0.001     -0.000       0.275
+ rnn       hazard   dec_prior_full 10     0.342     0.261     0.352      0.439      0.425      0.441      0.101       0.004
+ rnn       hazard         fdim_rep 10     1.000     1.000     1.000      1.000      1.000      2.000      0.000       1.000
+ rnn       hazard         fdim_haz  9     1.000     1.000     3.000      2.000      1.000      2.000      0.000       0.672
+ rnn       hazard net_gating_index 10    -0.000    -0.006     0.004     -0.003     -0.004      0.000     -0.002       0.275
+ rnn        joint            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+ rnn        joint          pr_full 10     2.319     2.086     2.531      2.414      1.518      3.364     -0.335       0.695
+ rnn        joint         recon_k1 10     0.979     0.974     0.987      0.687      0.568      0.795     -0.302       0.002
+ rnn        joint         recon_k2 10     0.996     0.995     0.997      0.944      0.936      0.965     -0.051       0.004
+ rnn        joint         recon_k3 10     0.999     0.999     0.999      0.988      0.975      0.995     -0.011       0.002
+ rnn        joint   dec_logodds_k2 10     0.841     0.834     0.846      0.803      0.670      0.869     -0.038       0.064
+ rnn        joint   dec_logodds_k3 10     0.865     0.852     0.885      0.867      0.831      0.896     -0.013       0.557
+ rnn        joint     dec_hmean_k2 10    -0.001    -0.001    -0.000     -0.000     -0.001      0.000      0.000       0.557
+ rnn        joint   dec_hmean_full 10     0.004     0.002     0.005      0.044      0.018      0.065      0.040       0.010
+ rnn        joint   dec_prior_full 10     0.474     0.458     0.483      0.574      0.225      0.665      0.064       1.000
+ rnn        joint         fdim_rep 10     1.000     1.000     1.000      3.500      2.250      6.000      2.500       0.002
+ rnn        joint         fdim_haz  6     2.000     1.000     3.000      3.000      1.500      6.750      2.000       0.312
+ rnn        joint net_gating_index 10     0.018     0.010     0.027      0.122      0.012      0.174      0.088       0.027
+ rnn lastev_joint            epoch 10     3.000     3.000     3.000     30.000     30.000     30.000     27.000       0.002
+ rnn lastev_joint          pr_full 10     1.470     1.437     1.500      1.245      1.225      1.283     -0.208       0.002
+ rnn lastev_joint         recon_k1 10     0.998     0.998     0.998      0.992      0.991      0.992     -0.007       0.002
+ rnn lastev_joint         recon_k2 10     0.999     0.999     0.999      0.999      0.999      0.999      0.000       0.002
+ rnn lastev_joint         recon_k3 10     1.000     0.999     1.000      1.000      1.000      1.000      0.000       0.084
+ rnn lastev_joint   dec_logodds_k2 10     0.825     0.825     0.826      0.818      0.813      0.823     -0.008       0.010
+ rnn lastev_joint   dec_logodds_k3 10     0.826     0.825     0.827      0.827      0.824      0.827      0.000       0.846
+ rnn lastev_joint     dec_hmean_k2 10     0.000    -0.000     0.000      0.000     -0.000      0.001      0.000       1.000
+ rnn lastev_joint   dec_hmean_full 10     0.004     0.003     0.004      0.003      0.003      0.004      0.000       0.695
+ rnn lastev_joint   dec_prior_full 10     0.259     0.222     0.315      0.038      0.023      0.060     -0.197       0.002
+ rnn lastev_joint         fdim_rep 10     1.000     1.000     1.000      1.000      1.000      1.000      0.000         NaN
+ rnn lastev_joint         fdim_haz  3     3.500     1.000     4.000      2.500      1.000      5.000      0.000         NaN
+ rnn lastev_joint net_gating_index 10     0.001     0.001     0.002     -0.001     -0.001     -0.001     -0.002       0.002
+ rnn       report            epoch 10     2.250     1.500     3.000     30.000     30.000     30.000     27.750       0.002
+ rnn       report          pr_full 10     2.258     2.112     2.615      2.384      2.118      3.097      0.199       0.375
+ rnn       report         recon_k1 10     0.961     0.833     0.986      0.554      0.480      0.635     -0.334       0.010
+ rnn       report         recon_k2 10     0.996     0.994     0.996      0.923      0.850      0.942     -0.071       0.010
+ rnn       report         recon_k3 10     0.998     0.997     0.999      0.961      0.944      0.988     -0.033       0.010
+ rnn       report   dec_logodds_k2 10     0.831     0.829     0.850      0.172      0.003      0.808     -0.131       0.193
+ rnn       report   dec_logodds_k3 10     0.851     0.830     0.882      0.787      0.276      0.871     -0.109       0.105
+ rnn       report     dec_hmean_k2 10    -0.001    -0.001    -0.000     -0.000     -0.002      0.000     -0.000       0.922
+ rnn       report   dec_hmean_full 10     0.008     0.004     0.009      0.072      0.007      0.095      0.062       0.027
+ rnn       report   dec_prior_full 10     0.457     0.236     0.473      0.630      0.255      0.691      0.178       0.105
+ rnn       report         fdim_rep 10     1.000     1.000     2.000      6.000      6.000      6.000      5.000       0.004
+ rnn       report         fdim_haz  7     2.000     1.000     4.000      4.000      2.000      8.000      4.000       0.062
+ rnn       report net_gating_index 10     0.005     0.002     0.022      0.145      0.033      0.190      0.121       0.010
